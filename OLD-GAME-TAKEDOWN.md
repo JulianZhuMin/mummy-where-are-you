@@ -26,3 +26,7 @@ Time recorded: 2026-12-05 09:26:19 HKT (Asia/Hong_Kong)
 8. 龜兔賽跑 The Tortoise and the Hare
 
 (New card for Mummy Where Are You / 搵媽媽 will be appended after publication.)
+
+## Follow-up (same morning)
+- New game live: https://julianzhumin.github.io/mummy-where-are-you/ (HTTP 200, APP_VERSION 1.0, title Mummy Where Are You 搵媽媽, 搵=U+6435, no 搕/搗)
+- Hub append commit: `d36a22e` — card 9 is 搵媽媽 Mummy Where Are You → `/mummy-where-are-you/` only. Still no Look for Mommy / happy-maze card.
