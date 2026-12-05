@@ -1,21 +1,12 @@
 # Mummy Where Are You 搵媽媽
 
-A gentle Cantonese alphabet pathway game for toddlers around age 3. The Chinese name is 搵媽媽 (U+6435). The English title is **Mummy Where Are You**. It is a sibling of Look for Mommy in [星星學樂園 AstraGarten](https://julianzhumin.github.io/AstraGarten/), but a separate game and repository.
+Chinese title: 搵媽媽 (U+6435). English: **Mummy Where Are You**.
 
-Play it: https://julianzhumin.github.io/mummy-where-are-you/
+Play: https://julianzhumin.github.io/mummy-where-are-you/
 
-## What it is
+## v1.2 behaviour
+- Multi-door choice: walk up to several letter doors; narrator speaks **only** the English letter of the door to push.
+- No welcome / praise / idle / gate-open / Mum TTS narration. Short Web Audio chimes on correct push only.
+- `APP_VERSION` 1.2; service-worker cache `mummy-where-are-you-v1.2`.
 
-Across three sessions (A–I, J–R, S–Z), the child guides a toddler avatar along wide scenic paths, collects glowing English letters, opens exit gates, and reunites with Mum. No timers, hazards, scores, or game-over screens.
-
-## Technical notes
-
-- One main page (`index.html`) with inline CSS and Canvas 2D. No CDN fonts or image assets.
-- `window.speechSynthesis` for zh-HK (fallback zh-TW) and English letter names; Web Audio oscillator chimes as fallback.
-- Service worker uses network-first HTML and a versioned cache (`mummy-where-are-you-v1.1`).
-- `APP_VERSION` is `1.1` (spoken as v1.1). Version 2 audio: locked zh-HK female narrator + English letter/door narration.
-
-## Local paths
-
-- Working copy: `/workspace/mummy-where-are-you`
-- Do **not** overwrite Look for Mommy at `/workspace/happy-maze` or https://julianzhumin.github.io/happy-maze/
+Audio silence fix vs v1.1: unlock no longer does speak()+immediate cancel() (that stuck iOS speechSynthesis); AudioContext resumes on gestures; only one speech path (`speakDoorLetter`).
