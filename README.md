@@ -12,8 +12,8 @@ Across three sessions (A–I, J–R, S–Z), the child guides a toddler avatar a
 
 - One main page (`index.html`) with inline CSS and Canvas 2D. No CDN fonts or image assets.
 - `window.speechSynthesis` for zh-HK (fallback zh-TW) and English letter names; Web Audio oscillator chimes as fallback.
-- Service worker uses network-first HTML and a versioned cache (`mummy-where-are-you-v1.0`).
-- `APP_VERSION` is `1.0` (spoken as v1).
+- Service worker uses network-first HTML and a versioned cache (`mummy-where-are-you-v1.1`).
+- `APP_VERSION` is `1.1` (spoken as v1.1). Version 2 audio: locked zh-HK female narrator + English letter/door narration.
 
 ## Local paths
 
