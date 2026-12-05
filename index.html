@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：行路執英文字母，最後同媽媽擁抱。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="1.3">
+<meta name="app-version" content="1.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -141,7 +141,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '1.3';
+  var APP_VERSION = '1.4';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -151,6 +151,7 @@
     gate: '集齊字母啦，道門打開咗喇，快啲行過去搵媽媽啦！',
     idle: '前面仲有字母等緊你呀，加油！',
     mum: '乖仔叻叻。終於見到你啦。',
+    doorCue: '大聲講出要推開邊一道門呀！',
     praise: function (ch) { return '係 ' + ch + ' 呀！好叻！'; }
   };
 
@@ -215,6 +216,13 @@
     else if (kind === 'fanfare') [392, 523.25, 659.25, 784].forEach(function (f, i) { tone('triangle', t + i * 0.09, 0.35, f, 0.25); });
     else if (kind === 'start') [392, 523.25, 659.25].forEach(function (f, i) { tone('triangle', t + i * 0.08, 0.22, f, 0.2); });
     else if (kind === 'celebrate') [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone('sine', t + i * 0.1, 0.4, f, 0.28); });
+    else if (kind === 'surprise') {
+      // Short surprise door-open jingle (Web Audio only — not TTS).
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
+        tone(i % 2 ? 'triangle' : 'sine', t + i * 0.06, 0.22, f, 0.28 - i * 0.03);
+      });
+      tone('sine', t + 0.32, 0.35, 1568, 0.18);
+    }
   }
 
   // ---------- speechSynthesis: zh-HK female + English ----------
@@ -555,10 +563,40 @@
     state.progress=0; state.target=0; state.letters=layoutLetters(sc);
     state.gateOpen=false; state.particles=[]; state.lastInput=Date.now(); state.hintShown=false;
     state.pickup=null; state.facing=1; state._sceneDone=false; state._collectLock=false;
+    state.doorCueSpoken=false; state.atClosedGate=false; state._doorCueBusy=false; state._surprisePlayed=false;
     caption(''); updateSceneLabel(); updateLetterRow();
     log({ t:'start-scene', session:state.session, scene:state.scene, letters:sc.letters.slice() });
   }
   function allGot() { return state.letters.every(function (L) { return L.got; }); }
+  function nearestRemainingLetter() {
+    var rem = state.letters.filter(function (L) { return !L.got; });
+    if (!rem.length) return null;
+    rem.sort(function (a, b) { return Math.abs(a.dist - state.progress) - Math.abs(b.dist - state.progress); });
+    return rem[0];
+  }
+  function nearClosedGate() {
+    if (state.gateOpen || !state.lens) return false;
+    // Standing in front of the still-closed exit gate/door.
+    return state.progress >= state.lens.total * 0.78;
+  }
+  async function playClosedDoorCue(g) {
+    if (state.gateOpen || state._doorCueBusy) return;
+    var target = nearestRemainingLetter();
+    if (!target) return;
+    state._doorCueBusy = true;
+    state.doorCueSpoken = true;
+    try {
+      var cue = LINES.doorCue;
+      caption(cue + ' ' + target.ch, 'Say which door to push! ' + target.ch);
+      log({ t: 'door-cue', letter: target.ch });
+      await say(cue, g, { captionZh: cue + ' ' + target.ch, captionEn: 'Say which door to push! Letter ' + target.ch });
+      await say(target.ch, g, { lang: 'en', captionZh: cue + ' ' + target.ch, captionEn: 'Letter ' + target.ch });
+    } catch (e) {
+      if (e && e.cancelled) throw e;
+    } finally {
+      state._doorCueBusy = false;
+    }
+  }
   function spawnBurst(x,y) {
     var cols=['#FFB347','#FF8FAB','#6CC4FF','#FFE066','#8FD17A'], now=Date.now();
     for (var i=0;i<16;i++) {
@@ -653,7 +691,35 @@
         g2.beginPath(); g2.arc(part.x+part.vx*age*0.06, part.y+part.vy*age*0.06, part.r*a,0,Math.PI*2); g2.fill(); g2.globalAlpha=1;
       }
       if (!state._collectLock) tryCollectNear(gen);
-      if (state.gateOpen && state.progress >= state.lens.total-25) state._sceneDone=true;
+
+      // Closed-door Cantonese cue + English letter (once on arrival; reset if they leave).
+      if (nearClosedGate()) {
+        if (!state.atClosedGate) {
+          state.atClosedGate = true;
+          state.doorCueSpoken = false; // fresh arrival at this closed gate
+        }
+        if (!state.doorCueSpoken && !state._doorCueBusy && !state._collectLock && !state.gateOpen) {
+          Promise.resolve(playClosedDoorCue(gen)).catch(function () {});
+        } else if (state.doorCueSpoken && !state._doorCueBusy && !state.gateOpen && Date.now() - state.lastInput > 6000 && !state._doorCueReidle) {
+          // Still stuck at closed gate: one more cue after idle.
+          state._doorCueReidle = true;
+          state.doorCueSpoken = false;
+          Promise.resolve(playClosedDoorCue(gen)).catch(function () {}).then(function () { state._doorCueReidle = false; });
+        }
+      } else {
+        state.atClosedGate = false;
+        state._doorCueReidle = false;
+      }
+
+      // Walk through the opened gate into the next scene: surprise jingle once.
+      if (state.gateOpen && state.progress >= state.lens.total - 25) {
+        if (!state._surprisePlayed) {
+          state._surprisePlayed = true;
+          sfx('surprise');
+          log({ t: 'surprise-jingle' });
+        }
+        state._sceneDone = true;
+      }
     }
   }
 
@@ -719,6 +785,8 @@
   T.goTitle = goTitle;
   T.forceCollectAll = function () { state.letters.forEach(function(L){L.got=true;}); state.gateOpen=true; updateLetterRow(); };
   T.forceEndScene = function () { state.gateOpen=true; state.target=state.lens.total; state.progress=state.lens.total; state._sceneDone=true; };
+  T.forceAtClosedGate = function () { state.progress = state.lens.total * 0.85; state.target = state.progress; state.doorCueSpoken = false; state.atClosedGate = false; };
+  T.playSurprise = function () { sfx('surprise'); };
   T.collectFirst = function () {
     var L=state.letters[0]; if(!L) return; state.progress=L.dist; state.target=L.dist;
   };
