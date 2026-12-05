@@ -4,5 +4,5 @@ Chinese: 搵媽媽 (U+6435). English: **Mummy Where Are You**.
 
 Play: https://julianzhumin.github.io/mummy-where-are-you/
 
-## v1.5
-Closed-gate narrator cue is now 「要推呢一道門呀，係 A 呀！」(+ spoken English letter). Removed the wrong 「大聲講出…」ask-the-child cue. Happy door-open jingle lengthened to ~2.8s. Keeps Version 2 speech lines. `APP_VERSION` 1.5; cache `mummy-where-are-you-v1.5`.
+## v1.6
+Three doors at path end. Narrator cue is exactly 「開 A 門啦」(開 + English letter + 門啦). Wrong-door taps are total no-ops. Correct door opens with surprise jingle then LINES.gate. Letters no longer auto-open the exit. `APP_VERSION` 1.6; cache `mummy-where-are-you-v1.6`.

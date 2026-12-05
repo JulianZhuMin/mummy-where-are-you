@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：行路執英文字母，最後同媽媽擁抱。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="1.5">
+<meta name="app-version" content="1.6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -141,7 +141,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '1.5';
+  var APP_VERSION = '1.6';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -151,7 +151,6 @@
     gate: '集齊字母啦，道門打開咗喇，快啲行過去搵媽媽啦！',
     idle: '前面仲有字母等緊你呀，加油！',
     mum: '乖仔叻叻。終於見到你啦。',
-    doorCueTpl: '要推呢一道門呀，係 {ch} 呀！',
     praise: function (ch) { return '係 ' + ch + ' 呀！好叻！'; }
   };
 
@@ -467,22 +466,51 @@
     }
     if (theme==='pond') { ctx.fillStyle='#5BB8D8'; roundRect(ctx,w*0.35,h*0.68,w*0.4,h*0.18,40); ctx.fill(); }
   }
-  function drawPath(ctx, pts, openGate) {
+  function drawPath(ctx, pts) {
     ctx.lineJoin='round'; ctx.lineCap='round';
     ctx.strokeStyle='#00000022'; ctx.lineWidth=78; ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y+6);
     for (var i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y+6); ctx.stroke();
     ctx.strokeStyle='#F0D7A0'; ctx.lineWidth=70; ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
     for (i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
-    var end = pts[pts.length-1];
-    ctx.save(); ctx.translate(end.x+10, end.y-10);
-    if (openGate) {
-      ctx.fillStyle='#2db36a'; roundRect(ctx,-18,-48,16,70,6); ctx.fill(); roundRect(ctx,18,-48,16,70,6); ctx.fill();
+  }
+  function drawDoor(ctx, door, highlight) {
+    var x = door.x, y = door.y, w = door.w, h = door.h;
+    ctx.save();
+    if (door.open) {
+      ctx.fillStyle = '#2db36a88';
+      roundRect(ctx, x - w / 2, y - h, w, h, 12); ctx.fill();
+      ctx.fillStyle = '#FFE066';
+      ctx.font = 'bold 36px -apple-system, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(door.ch, x, y - h / 2);
     } else {
-      ctx.fillStyle='#C45A3A'; roundRect(ctx,-36,-52,72,74,10); ctx.fill();
-      ctx.strokeStyle='#8B2E1A'; ctx.lineWidth=5; ctx.stroke();
-      ctx.fillStyle='#FFE066'; ctx.beginPath(); ctx.arc(0,-10,10,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = highlight ? '#E8A060' : '#C48A4A';
+      roundRect(ctx, x - w / 2, y - h, w, h, 14); ctx.fill();
+      ctx.strokeStyle = highlight ? '#FFB347' : '#8B5A2B';
+      ctx.lineWidth = highlight ? 8 : 5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y - h * 0.55, 28, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.strokeStyle = '#E0561B'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = '#E0561B';
+      ctx.font = 'bold 30px -apple-system, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(door.ch, x, y - h * 0.55 + 1);
+      ctx.beginPath(); ctx.arc(x + w * 0.28, y - h * 0.35, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFE066'; ctx.fill();
+      if (highlight) {
+        ctx.strokeStyle = 'rgba(255,179,71,0.7)';
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(x, y - h / 2, Math.max(w, h) * 0.55, 0, Math.PI * 2); ctx.stroke();
+      }
     }
     ctx.restore();
+  }
+  function drawDoors(ctx, doors, highlightCorrect) {
+    if (!doors || !doors.length) return;
+    for (var i = 0; i < doors.length; i++) {
+      var d = doors[i];
+      drawDoor(ctx, d, !!(highlightCorrect && d.correct && !d.open));
+    }
   }
   function drawToddler(ctx, x, y, facing) {
     ctx.save(); ctx.translate(x,y); if (facing<0) ctx.scale(-1,1);
@@ -533,12 +561,15 @@
     var ctx=titleCtx,w=titleArt.width,h=titleArt.height;
     ctx.clearRect(0,0,w,h); ctx.fillStyle='#A8D98A'; ctx.fillRect(0,h*0.72,w,h*0.28);
     drawMum(ctx,w*0.62,h*0.48,true); drawToddler(ctx,w*0.38,h*0.55,1); drawStroller(ctx,w*0.78,h*0.62);
+    ['A', 'B', 'C'].forEach(function (ch, i) {
+      drawDoor(ctx, { x: 70 + i * 70, y: h * 0.7, w: 48, h: 70, ch: ch, open: false }, false);
+    });
   }
   drawTitleArt();
 
   var state = {
     session:0, scene:0, pts:[], lens:null, progress:0, target:0,
-    letters:[], gateOpen:false, particles:[], lastInput:0, hintShown:false,
+    letters:[], doors:[], gateOpen:false, particles:[], lastInput:0, hintShown:false,
     pickup:null, facing:1, dragging:false, raf:0, _collectLock:false, _sceneDone:false
   };
   T.state = state;
@@ -550,6 +581,38 @@
       var p = pointAt(state.pts, state.lens, dist);
       return { ch: ch, dist: dist, x: p.x, y: p.y - 40, got: false };
     });
+  }
+  /** Stable three door letters: scene letters in order, then unused decoy(s) if needed. Correct = sc.letters[0]. */
+  function doorLettersForScene(sc) {
+    var letters = sc.letters.slice();
+    var decoys = ['X', 'Q', 'K', 'P', 'F', 'J'];
+    var di = 0;
+    while (letters.length < 3 && di < decoys.length) {
+      if (letters.indexOf(decoys[di]) < 0) letters.push(decoys[di]);
+      di++;
+    }
+    return letters.slice(0, 3);
+  }
+  function layoutDoors(sc) {
+    var letters = doorLettersForScene(sc);
+    var correct = sc.letters[0];
+    var end = state.pts[state.pts.length - 1];
+    var gap = 140;
+    var w = 110;
+    var startX = Math.max(w / 2 + 16, Math.min(end.x - gap, cv.width - w / 2 - 16 - 2 * gap));
+    var y = Math.min(end.y + 8, cv.height - 8);
+    return letters.map(function (ch, i) {
+      return { ch: ch, x: startX + i * gap, y: y, w: w, h: 170, open: false, correct: ch === correct };
+    });
+  }
+  function correctDoor() {
+    if (!state.doors) return null;
+    for (var i = 0; i < state.doors.length; i++) if (state.doors[i].correct) return state.doors[i];
+    return null;
+  }
+  function doorsChoiceActive() {
+    var d = correctDoor();
+    return allGot() && !!d && !d.open;
   }
   function updateLetterRow() {
     var row = document.getElementById('letterRow'); row.innerHTML='';
@@ -565,11 +628,12 @@
     var sc = SESSIONS[state.session].scenes[state.scene];
     state.pts = buildPath(sc.theme); state.lens = pathLen(state.pts);
     state.progress=0; state.target=0; state.letters=layoutLetters(sc);
+    state.doors = layoutDoors(sc);
     state.gateOpen=false; state.particles=[]; state.lastInput=Date.now(); state.hintShown=false;
     state.pickup=null; state.facing=1; state._sceneDone=false; state._collectLock=false;
-    state.doorCueSpoken=false; state.atClosedGate=false; state._doorCueBusy=false; state._surprisePlayed=false;
+    state.doorCueSpoken=false; state.atDoors=false; state._doorCueBusy=false; state._surprisePlayed=false; state._lastDoorCueAt=0;
     caption(''); updateSceneLabel(); updateLetterRow();
-    log({ t:'start-scene', session:state.session, scene:state.scene, letters:sc.letters.slice() });
+    log({ t:'start-scene', session:state.session, scene:state.scene, letters:sc.letters.slice(), doors:state.doors.map(function(d){return d.ch;}), correct:sc.letters[0] });
   }
   function allGot() { return state.letters.every(function (L) { return L.got; }); }
   function nearestRemainingLetter() {
@@ -578,28 +642,30 @@
     rem.sort(function (a, b) { return Math.abs(a.dist - state.progress) - Math.abs(b.dist - state.progress); });
     return rem[0];
   }
-  function nearClosedGate() {
-    if (state.gateOpen || !state.lens) return false;
-    // Standing in front of the still-closed exit gate/door.
+  function nearDoors() {
+    if (!state.lens || !state.doors || !state.doors.length) return false;
     return state.progress >= state.lens.total * 0.78;
   }
-  async function playClosedDoorCue(g) {
-    if (state.gateOpen || state._doorCueBusy) return;
-    var target = nearestRemainingLetter();
+  /** Spoken cue is exactly 「開 {ch} 門啦」: 開 (zh-HK) + letter (en) + 門啦 (zh-HK). No other words. */
+  async function playDoorCue(g) {
+    if (!doorsChoiceActive() || state._doorCueBusy) return;
+    var target = correctDoor();
     if (!target) return;
     state._doorCueBusy = true;
     state.doorCueSpoken = true;
+    var ch = target.ch;
+    var cueShow = '開 ' + ch + ' 門啦';
     try {
-      var cue = (LINES.doorCueTpl || '要推呢一道門呀，係 {ch} 呀！').replace(/\{ch\}/g, target.ch);
-      caption(cue, 'Push this door — it is ' + target.ch + '!');
-      log({ t: 'door-cue', letter: target.ch, text: cue });
-      // Narrator tells which door (does NOT ask the child to say it first).
-      await say(cue, g, { captionZh: cue, captionEn: 'Push this door — it is ' + target.ch + '!' });
-      await say(target.ch, g, { lang: 'en', captionZh: cue, captionEn: 'Letter ' + target.ch });
+      caption(cueShow, 'Open door ' + ch);
+      log({ t: 'door-cue', letter: ch, text: cueShow });
+      await say('開', g, { captionZh: cueShow, captionEn: 'Open door ' + ch });
+      await say(ch, g, { lang: 'en', captionZh: cueShow, captionEn: 'Letter ' + ch });
+      await say('門啦', g, { captionZh: cueShow, captionEn: 'Open door ' + ch });
     } catch (e) {
       if (e && e.cancelled) throw e;
     } finally {
       state._doorCueBusy = false;
+      state._lastDoorCueAt = Date.now();
     }
   }
   function spawnBurst(x,y) {
@@ -612,7 +678,7 @@
 
   async function collectLetter(L, g) {
     if (L.got) return;
-    L.got = true; updateLetterRow(); sfx('chime'); spawnBurst(L.x, L.y, Date.now());
+    L.got = true; updateLetterRow(); sfx('chime'); spawnBurst(L.x, L.y);
     state.pickup = { ch: L.ch, t: Date.now() };
     var ph = PHONICS[L.ch] || { phoneme:'', word:L.ch };
     var enLine = L.ch + ' - ' + ph.phoneme + ' - ' + ph.word;
@@ -620,10 +686,7 @@
     caption(zhPraise, enLine);
     await say(enLine, g, { lang:'en', captionZh: zhPraise, captionEn: enLine });
     await say(zhPraise, g, { captionZh: zhPraise, captionEn: enLine });
-    if (allGot() && !state.gateOpen) {
-      state.gateOpen = true; sfx('fanfare');
-      await say(LINES.gate, g, { captionZh: LINES.gate, captionEn: 'All letters collected! The gate is open — walk through to find Mummy!' });
-    }
+    // v1.6: do NOT auto-open doors / speak LINES.gate here — toddler must push the correct door.
   }
   function tryCollectNear(g) {
     if (state._collectLock) return;
@@ -645,10 +708,48 @@
     else if(e.changedTouches&&e.changedTouches[0]){cx=e.changedTouches[0].clientX;cy=e.changedTouches[0].clientY;}
     return { x:(cx-r.left)*(cv.width/r.width), y:(cy-r.top)*(cv.height/r.height) };
   }
+  function hitDoorAt(x, y) {
+    if (!state.doors) return null;
+    for (var i = 0; i < state.doors.length; i++) {
+      var d = state.doors[i];
+      if (x > d.x - d.w / 2 && x < d.x + d.w / 2 && y > d.y - d.h && y < d.y + 20) return d;
+    }
+    return null;
+  }
+  /** Returns true if the tap was on a door during choice (consumes pointer; wrong door = total no-op). */
+  function tryPushDoor(x, y, g) {
+    if (!doorsChoiceActive()) return false;
+    var d = hitDoorAt(x, y);
+    if (!d) return false;
+    if (!d.correct) {
+      // Wrong door: no open, no sfx, no speech, no movement.
+      log({ t: 'door-wrong-noop', letter: d.ch, want: (correctDoor() && correctDoor().ch) });
+      return true;
+    }
+    d.open = true;
+    state.gateOpen = true;
+    state.target = state.lens.total;
+    state.facing = 1;
+    sfx('surprise');
+    state._surprisePlayed = true;
+    spawnBurst(d.x, d.y - d.h / 2);
+    log({ t: 'door-open', letter: d.ch });
+    Promise.resolve(say(LINES.gate, g, {
+      captionZh: LINES.gate,
+      captionEn: 'All letters collected! The gate is open — walk through to find Mummy!'
+    })).catch(function () {});
+    return true;
+  }
   function onPointer(e) {
     if (T.scene!=='play') return;
     e.preventDefault(); ensureAudio();
     var pt=pointerToCanvas(e);
+    // Three-door choice: door taps take priority. Wrong door = no path retarget.
+    if (tryPushDoor(pt.x, pt.y, gen)) {
+      state.lastInput = Date.now();
+      state.hintShown = false;
+      return;
+    }
     var dist=nearestOnPath(state.pts, state.lens, pt.x, pt.y);
     if (dist>state.progress) state.facing=1; else if (dist<state.progress-2) state.facing=-1;
     state.target=dist; state.lastInput=Date.now(); state.hintShown=false;
@@ -666,7 +767,8 @@
     if (T.scene==='play') {
       var theme=SESSIONS[state.session].scenes[state.scene].theme;
       drawSky(g2,cv.width,cv.height); drawGround(g2,cv.width,cv.height,theme);
-      drawPath(g2,state.pts,state.gateOpen);
+      drawPath(g2,state.pts);
+      drawDoors(g2, state.doors, doorsChoiceActive() && nearDoors());
       state.letters.forEach(function(L){ drawLetter(g2,L.x,L.y,L.ch,now,L.got); });
       var p=pointAt(state.pts,state.lens,state.progress);
       drawToddler(g2,p.x,p.y-8,state.facing);
@@ -679,10 +781,15 @@
       }
       if (now-state.lastInput>4500) {
         var next=null; for (var i=0;i<state.letters.length;i++) if(!state.letters[i].got){next=state.letters[i];break;}
+        if (!next && doorsChoiceActive()) {
+          var cd = correctDoor();
+          if (cd) next = { x: cd.x, y: cd.y - cd.h / 2 };
+        }
         if (!next && state.gateOpen) next={x:state.pts[state.pts.length-1].x,y:state.pts[state.pts.length-1].y};
         if (next) {
           drawFirefly(g2,p,next,now);
-          if (!state.hintShown) {
+          // Idle letter prompt only while path letters remain (not during door choice).
+          if (!state.hintShown && !allGot()) {
             state.hintShown=true;
             caption(LINES.idle, 'There are still letters waiting ahead — you can do it!');
             speakOnce(LINES.idle, {}).then(function(){ log({t:'idle-speech'}); });
@@ -697,26 +804,24 @@
       }
       if (!state._collectLock) tryCollectNear(gen);
 
-      // Closed-door Cantonese cue + English letter (once on arrival; reset if they leave).
-      if (nearClosedGate()) {
-        if (!state.atClosedGate) {
-          state.atClosedGate = true;
-          state.doorCueSpoken = false; // fresh arrival at this closed gate
-        }
-        if (!state.doorCueSpoken && !state._doorCueBusy && !state._collectLock && !state.gateOpen) {
-          Promise.resolve(playClosedDoorCue(gen)).catch(function () {});
-        } else if (state.doorCueSpoken && !state._doorCueBusy && !state.gateOpen && Date.now() - state.lastInput > 6000 && !state._doorCueReidle) {
-          // Still stuck at closed gate: one more cue after idle.
-          state._doorCueReidle = true;
+      // Door-choice cue: 「開 {ch} 門啦」 once on arrival; repeat only after ~6s still there.
+      if (doorsChoiceActive() && nearDoors()) {
+        if (!state.atDoors) {
+          state.atDoors = true;
           state.doorCueSpoken = false;
-          Promise.resolve(playClosedDoorCue(gen)).catch(function () {}).then(function () { state._doorCueReidle = false; });
+        }
+        if (!state._doorCueBusy && !state._collectLock) {
+          if (!state.doorCueSpoken || (state._lastDoorCueAt && Date.now() - state._lastDoorCueAt > 6000)) {
+            // First cue on arrival; later repeats only 6s after the previous cue finished.
+            Promise.resolve(playDoorCue(gen)).catch(function () {});
+          }
         }
       } else {
-        state.atClosedGate = false;
-        state._doorCueReidle = false;
+        state.atDoors = false;
       }
 
-      // Walk through the opened gate into the next scene: surprise jingle once.
+      // Walk through the opened correct door into the next scene.
+      // Surprise jingle already played on correct push; keep once via _surprisePlayed.
       if (state.gateOpen && state.progress >= state.lens.total - 25) {
         if (!state._surprisePlayed) {
           state._surprisePlayed = true;
@@ -788,9 +893,21 @@
 
   T.unlock = unlockAudioAll;
   T.goTitle = goTitle;
-  T.forceCollectAll = function () { state.letters.forEach(function(L){L.got=true;}); state.gateOpen=true; updateLetterRow(); };
+  T.forceCollectAll = function () { state.letters.forEach(function(L){L.got=true;}); updateLetterRow(); /* does NOT open door */ };
   T.forceEndScene = function () { state.gateOpen=true; state.target=state.lens.total; state.progress=state.lens.total; state._sceneDone=true; };
-  T.forceAtClosedGate = function () { state.progress = state.lens.total * 0.85; state.target = state.progress; state.doorCueSpoken = false; state.atClosedGate = false; };
+  T.forceAtDoors = function () { state.progress = state.lens.total * 0.85; state.target = state.progress; state.doorCueSpoken = false; state.atDoors = false; state._lastDoorCueAt = 0; state.lastInput = Date.now(); };
+  T.forceAtClosedGate = T.forceAtDoors; // alias
+  T.pushCorrect = function () {
+    var d = correctDoor(); if (!d) return false;
+    return tryPushDoor(d.x, d.y - d.h / 2, gen);
+  };
+  T.pushWrong = function () {
+    var d = null;
+    for (var i = 0; i < state.doors.length; i++) if (!state.doors[i].correct) { d = state.doors[i]; break; }
+    if (!d) return false;
+    return tryPushDoor(d.x, d.y - d.h / 2, gen);
+  };
+  T.correctLetter = function () { var d = correctDoor(); return d ? d.ch : null; };
   T.playSurprise = function () { sfx('surprise'); };
   T.collectFirst = function () {
     var L=state.letters[0]; if(!L) return; state.progress=L.dist; state.target=L.dist;
