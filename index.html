@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：行路執英文字母，最後同媽媽擁抱。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="2.1">
+<meta name="app-version" content="2.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -143,7 +143,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.1';
+  var APP_VERSION = '2.2';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -849,7 +849,7 @@
       return { ch: ch, dist: dist, x: p.x, y: p.y - 40, got: false };
     });
   }
-  /** Stable three door letters: scene letters in order, then unused decoy(s) if needed. Correct = sc.letters[0]. */
+  /** Three door letters: scene letters (+ decoys if needed), then shuffled each scene. Correct = sc.letters[0] by letter, not position. */
   function doorLettersForScene(sc) {
     var letters = sc.letters.slice();
     var decoys = ['X', 'Q', 'K', 'P', 'F', 'J'];
@@ -858,7 +858,15 @@
       if (letters.indexOf(decoys[di]) < 0) letters.push(decoys[di]);
       di++;
     }
-    return letters.slice(0, 3);
+    letters = letters.slice(0, 3);
+    // Fisher-Yates: correct letter must not always sit leftmost
+    for (var i = letters.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = letters[i];
+      letters[i] = letters[j];
+      letters[j] = tmp;
+    }
+    return letters;
   }
   function layoutDoors(sc) {
     var letters = doorLettersForScene(sc);
@@ -1129,7 +1137,7 @@
       var theme=SESSIONS[state.session].scenes[state.scene].theme;
       drawSky(g2,cv.width,cv.height); drawGround(g2,cv.width,cv.height,theme);
       drawPath(g2,state.pts);
-      drawDoors(g2, state.doors, doorsChoiceActive() && nearDoors());
+      drawDoors(g2, state.doors, false); // never glow only the correct door (would reveal shuffle)
       state.letters.forEach(function(L){ drawLetter(g2,L.x,L.y,L.ch,now,L.got); });
       var p=pointAt(state.pts,state.lens,state.progress);
       if (state._runTo && state._runFrom && state._runStart) {

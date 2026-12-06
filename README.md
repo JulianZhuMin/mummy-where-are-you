@@ -4,6 +4,9 @@ Chinese: 搵媽媽 (U+6435). English: **Mummy Where Are You**.
 
 Play: https://julianzhumin.github.io/mummy-where-are-you/
 
+## v2.2
+Each three-door challenge still has one hidden preset correct letter (`sc.letters[0]`); the door cue still plays only that letter's pre-recorded MP3. The three door letters are now randomly shuffled every time a scene starts, so the correct letter is not always leftmost. Correctness is by letter match, not array index. Wrong doors still loudly speak 「唔啱」 and stay shut (including the v2.1 drag-leak / gesture-cancel fix); wrong letter-row chips do the same. The correct-door glow highlight during choice is removed so the shuffle is not given away. Letter MP3s, footsteps, transition music, and BGM unchanged. `APP_VERSION` 2.2; cache `mummy-where-are-you-v2.2`.
+
 ## v2.1
 Wrong-door taps now loudly speak Cantonese 「唔啱」 (`audio/wrong-m4.mp3`, edge-tts `zh-HK-HiuGaaiNeural`) and leave the door shut — no open, no footsteps, no transition music. A slide from a wrong door onto the correct door no longer counts as correct (gesture cancel). Wrong letter-row chips do the same. Correct door (always `sc.letters[0]`) still opens with the existing 咕咕咕 run and ding-ding-dang transition. Caption tap on the announced letter still accepts. Door hit padding tightened. Letter MP3s, footsteps, transition music, and BGM unchanged. `APP_VERSION` 2.1; cache `mummy-where-are-you-v2.1`.
 
