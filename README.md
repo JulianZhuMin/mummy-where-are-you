@@ -4,6 +4,9 @@ Chinese: 搵媽媽 (U+6435). English: **Mummy Where Are You**.
 
 Play: https://julianzhumin.github.io/mummy-where-are-you/
 
+## v1.9
+Three-door letter cues play pre-recorded English letter MP3s (`audio/letter-A.mp3` … `letter-Z.mp3`), reused from 快樂字母 (letter-street) `intro-A` … `intro-Z` clips. Those clips were originally generated with Microsoft edge-tts (`en-US-AnaNeural` at a slower rate for drawn-out letter names; A is spoken as "ay"; Z uses en-GB Maisie saying "Zed"). Door cues no longer use Web Speech / speechSynthesis. Captions still show only the letter. Other scenes, door-tap handling, 咕咕咕 run, and transition music unchanged. `APP_VERSION` 1.9; cache `mummy-where-are-you-v1.9`.
+
 ## v1.8
 Door-letter cue still speaks only the English letter, but uses an iOS-audible form such as "A." at a slower rate with an English voice (or en-US fallback). Captions stay the bare letter. Fixes silent letter speech on iPhone/iPad Safari. Other scenes and the v1.7 door-tap / run / transition flow unchanged. `APP_VERSION` 1.8; cache `mummy-where-are-you-v1.8`.
 

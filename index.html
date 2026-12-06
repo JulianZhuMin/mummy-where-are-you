@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：行路執英文字母，最後同媽媽擁抱。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="1.8">
+<meta name="app-version" content="1.9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -143,7 +143,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '1.8';
+  var APP_VERSION = '1.9';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -198,7 +198,70 @@
       catch (e) { ctx = null; return false; }
     }
     if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e2) {} }
+    if (ctx && typeof decodeLetterClip === 'function') {
+      for (var li = 0; li < LETTER_CLIPS.length; li++) decodeLetterClip(LETTER_CLIPS[li]);
+    }
     return !!ctx;
+  }
+
+  // Pre-recorded English letter names reused from 快樂字母 (letter-street) intro clips.
+  // Originally made with Microsoft edge-tts (en-US-AnaNeural; Z is en-GB Maisie "Zed"; A is "ay").
+  var LETTER_CLIPS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  var letterClipData = {}, letterClipBuf = {}, letterClipState = {}, letterSrc = null;
+  function decodeLetterClip(ch) {
+    if (!ctx || !letterClipData[ch] || letterClipBuf[ch] || letterClipState[ch] === 'decoding' || letterClipState[ch] === 'failed') return;
+    letterClipState[ch] = 'decoding';
+    ctx.decodeAudioData(letterClipData[ch].slice(0), function (b) {
+      letterClipBuf[ch] = b; letterClipState[ch] = 'ready';
+    }, function () { letterClipState[ch] = 'failed'; });
+  }
+  function loadLetterClip(ch) {
+    letterClipState[ch] = 'loading';
+    fetch('./audio/letter-' + ch + '.mp3?v=' + encodeURIComponent(APP_VERSION)).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.arrayBuffer();
+    }).then(function (ab) {
+      letterClipData[ch] = ab; letterClipState[ch] = 'loaded';
+      if (ctx) decodeLetterClip(ch);
+    }).catch(function () { letterClipState[ch] = 'failed'; log({ t: 'letter-clip-fail', letter: ch }); });
+  }
+  LETTER_CLIPS.forEach(loadLetterClip);
+  function stopLetterClip() {
+    try { if (letterSrc) { letterSrc.onended = null; letterSrc.stop(); } } catch (e) {}
+    letterSrc = null;
+  }
+  function playLetterClip(ch) {
+    return new Promise(function (resolve) {
+      if (!ensureAudio()) return resolve('noaudio');
+      decodeLetterClip(ch);
+      function go() {
+        if (!letterClipBuf[ch]) { log({ t: 'letter-clip-missing', letter: ch, state: letterClipState[ch] }); return resolve('missing'); }
+        try {
+          stopLetterClip();
+          var s = ctx.createBufferSource();
+          s.buffer = letterClipBuf[ch];
+          s.connect(master);
+          var done = false;
+          var fin = function () {
+            if (done) return; done = true;
+            try { s.onended = null; s.stop(); } catch (e2) {}
+            if (letterSrc === s) letterSrc = null;
+            resolve('end');
+          };
+          s.onended = fin;
+          letterSrc = s;
+          s.start(0);
+          log({ t: 'letter-clip', letter: ch, dur: letterClipBuf[ch].duration, via: 'file' });
+          setTimeout(fin, letterClipBuf[ch].duration * 1000 + 400);
+        } catch (e) { resolve('throw'); }
+      }
+      if (letterClipBuf[ch]) return go();
+      var n = 0, t = setInterval(function () {
+        n++;
+        if (letterClipState[ch] === 'loaded') decodeLetterClip(ch);
+        if (letterClipBuf[ch] || letterClipState[ch] === 'failed' || n >= 50) { clearInterval(t); go(); }
+      }, 50);
+    });
   }
   function tone(type, t, dur, freq, a) {
     if (!ctx || !master) return;
@@ -321,7 +384,7 @@
     el.innerHTML = zh + (en ? '<span class="en" lang="en">' + en + '</span>' : '');
     el.classList.add('show');
   }
-  function stopVoice() { try { if (synth) synth.cancel(); } catch (e) {} keep.length = 0; }
+  function stopVoice() { try { if (synth) synth.cancel(); } catch (e) {} keep.length = 0; stopLetterClip(); }
 
   function speakOnce(text, opts) {
     opts = opts || {};
@@ -681,7 +744,7 @@
     if (!state.lens || !state.doors || !state.doors.length) return false;
     return state.progress >= state.lens.total * 0.78;
   }
-  /** Spoken cue is only the correct door letter in English. Use "A." so iOS actually vocalizes it; caption stays the letter. */
+  /** Door cue plays a pre-recorded English letter clip only (no Web Speech / system TTS). Caption stays the letter. */
   async function playDoorCue(g) {
     if (!doorsChoiceActive() || state._doorCueBusy) return;
     var target = correctDoor();
@@ -689,25 +752,17 @@
     state._doorCueBusy = true;
     state.doorCueSpoken = true;
     var ch = target.ch;
-    var spoken = ch + '.';
     try {
       caption(ch, ch);
+      announce(ch);
       var cap = document.getElementById('caption');
       if (cap) cap.classList.add('door-tap');
       var row = document.getElementById('letterRow');
       if (row) row.classList.add('door-choice');
-      pickVoices();
-      try { if (synth && synth.paused) synth.resume(); } catch (eR) {}
-      log({ t: 'door-cue', letter: ch, text: spoken, enVoice: enVoice ? enVoice.name : null });
-      // letterCue: English only, slower, "A." form; no 開 / 門啦 / "letter A" / other words.
-      await say(spoken, g, {
-        lang: 'en',
-        letterCue: true,
-        rate: 0.7,
-        show: ch,
-        captionZh: ch,
-        captionEn: ch
-      });
+      log({ t: 'door-cue', letter: ch, via: 'audio-file', clip: 'letter-' + ch });
+      // Pre-recorded MP3 only; this cue does not use the Web Speech API.
+      await playLetterClip(ch);
+      check(g);
     } catch (e) {
       if (e && e.cancelled) throw e;
     } finally {

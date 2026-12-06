@@ -1,7 +1,7 @@
 // Offline support for Mummy Where Are You 搵媽媽. Bump CACHE (and APP_VERSION in index.html) on every release.
 // Pages: network first (revalidated), cache fallback. Icons: cache first within a version.
-var CACHE = 'mummy-where-are-you-v1.8';
-var FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+var CACHE = 'mummy-where-are-you-v1.9';
+var FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './audio/letter-A.mp3', './audio/letter-B.mp3', './audio/letter-C.mp3', './audio/letter-D.mp3', './audio/letter-E.mp3', './audio/letter-F.mp3', './audio/letter-G.mp3', './audio/letter-H.mp3', './audio/letter-I.mp3', './audio/letter-J.mp3', './audio/letter-K.mp3', './audio/letter-L.mp3', './audio/letter-M.mp3', './audio/letter-N.mp3', './audio/letter-O.mp3', './audio/letter-P.mp3', './audio/letter-Q.mp3', './audio/letter-R.mp3', './audio/letter-S.mp3', './audio/letter-T.mp3', './audio/letter-U.mp3', './audio/letter-V.mp3', './audio/letter-W.mp3', './audio/letter-X.mp3', './audio/letter-Y.mp3', './audio/letter-Z.mp3'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
     return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); }));
@@ -15,7 +15,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  var cacheFirst = /\.png$|\.svg$/.test(url.pathname);
+  var cacheFirst = /\.png$|\.svg$|\.mp3$/.test(url.pathname);
   if (cacheFirst) {
     e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (m) {
       return m || fetch(e.request).then(function (r) {
