@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：行路執英文字母，最後同媽媽擁抱。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="2.0">
+<meta name="app-version" content="2.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -143,7 +143,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.0';
+  var APP_VERSION = '2.1';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -201,6 +201,7 @@
     if (ctx && typeof decodeLetterClip === 'function') {
       for (var li = 0; li < LETTER_CLIPS.length; li++) decodeLetterClip(LETTER_CLIPS[li]);
     }
+    if (ctx && typeof decodeWrongM4 === 'function') decodeWrongM4();
     if (ctx && typeof decodeBgm === 'function') decodeBgm();
     return !!ctx;
   }
@@ -227,6 +228,27 @@
     }).catch(function () { letterClipState[ch] = 'failed'; log({ t: 'letter-clip-fail', letter: ch }); });
   }
   LETTER_CLIPS.forEach(loadLetterClip);
+
+  // Pre-recorded Cantonese 「唔啱」 (edge-tts zh-HK-HiuGaaiNeural) for wrong-door taps.
+  var wrongM4Data = null, wrongM4Buf = null, wrongM4State = '', wrongM4Src = null, wrongM4Duck = false;
+  function decodeWrongM4() {
+    if (!ctx || !wrongM4Data || wrongM4Buf || wrongM4State === 'decoding' || wrongM4State === 'failed') return;
+    wrongM4State = 'decoding';
+    ctx.decodeAudioData(wrongM4Data.slice(0), function (b) {
+      wrongM4Buf = b; wrongM4State = 'ready';
+    }, function () { wrongM4State = 'failed'; });
+  }
+  function loadWrongM4() {
+    wrongM4State = 'loading';
+    fetch('./audio/wrong-m4.mp3?v=' + encodeURIComponent(APP_VERSION)).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.arrayBuffer();
+    }).then(function (ab) {
+      wrongM4Data = ab; wrongM4State = 'loaded';
+      if (ctx) decodeWrongM4();
+    }).catch(function () { wrongM4State = 'failed'; log({ t: 'wrong-m4-fail' }); });
+  }
+  loadWrongM4();
 
   // Soft looping park bed under speech / letter clips / SFX.
   // Starts on the Play gesture (iOS Safari needs a user gesture). Never autoplays on load.
@@ -345,6 +367,74 @@
       }, 50);
     });
   }
+  function stopWrongM4() {
+    try { if (wrongM4Src) { wrongM4Src.onended = null; wrongM4Src.stop(); } } catch (e) {}
+    wrongM4Src = null;
+    if (wrongM4Duck) { wrongM4Duck = false; duckBgm(false); }
+  }
+  /** Loud 「唔啱」 for a wrong door / wrong letter-chip. Does not open the door. Replaces any prior wrong clip. */
+  function playWrongM4() {
+    caption('唔啱', '');
+    announce('唔啱');
+    // Stop letter cue so 唔啱 is clear; do not speak()+cancel (iOS TTS stick). Web Audio path only when ready.
+    try { stopLetterClip(); } catch (e0) {}
+    return new Promise(function (resolve) {
+      if (!ensureAudio()) {
+        // Fallback: Cantonese TTS path (no immediate cancel after speak).
+        speakOnce('唔啱', { volume: 1, rate: 0.95 }).then(function () { resolve('tts'); });
+        return;
+      }
+      decodeWrongM4();
+      function go() {
+        if (!wrongM4Buf) {
+          log({ t: 'wrong-m4-missing', state: wrongM4State });
+          speakOnce('唔啱', { volume: 1, rate: 0.95 }).then(function () { resolve('tts-fallback'); });
+          return;
+        }
+        try {
+          stopWrongM4();
+          duckBgm(true); wrongM4Duck = true;
+          var s = ctx.createBufferSource();
+          var g = ctx.createGain();
+          // Slight boost so 「唔啱」 is clearly louder than door letter cues / BGM.
+          g.gain.value = 1.35;
+          s.buffer = wrongM4Buf;
+          s.connect(g); g.connect(master);
+          var done = false;
+          var fin = function () {
+            if (done) return; done = true;
+            if (wrongM4Duck) { wrongM4Duck = false; duckBgm(false); }
+            try { s.onended = null; s.stop(); } catch (e2) {}
+            if (wrongM4Src === s) wrongM4Src = null;
+            resolve('end');
+          };
+          s.onended = fin;
+          wrongM4Src = s;
+          s.start(0);
+          log({ t: 'wrong-m4', via: 'file', dur: wrongM4Buf.duration });
+          setTimeout(fin, wrongM4Buf.duration * 1000 + 250);
+        } catch (e) {
+          if (wrongM4Duck) { wrongM4Duck = false; duckBgm(false); }
+          speakOnce('唔啱', { volume: 1, rate: 0.95 }).then(function () { resolve('tts-throw'); });
+        }
+      }
+      if (wrongM4Buf) return go();
+      var n = 0, t = setInterval(function () {
+        n++;
+        if (wrongM4State === 'loaded') decodeWrongM4();
+        if (wrongM4Buf || wrongM4State === 'failed' || n >= 40) { clearInterval(t); go(); }
+      }, 40);
+    });
+  }
+  function rejectWrongDoor(d, via) {
+    // Cancel this pointer gesture so a slide onto the correct door cannot open it.
+    state.dragging = false;
+    state._doorRejectGesture = true;
+    log({ t: 'door-wrong', letter: d && d.ch, want: (correctDoor() && correctDoor().ch), via: via || 'door' });
+    state._lastDoorCueAt = Date.now(); // delay letter-cue repeat so 唔啱 is heard
+    Promise.resolve(playWrongM4()).catch(function () {});
+  }
+
   function tone(type, t, dur, freq, a) {
     if (!ctx || !master) return;
     var o = ctx.createOscillator(), gn = ctx.createGain();
@@ -470,7 +560,7 @@
     el.innerHTML = zh + (en ? '<span class="en" lang="en">' + en + '</span>' : '');
     el.classList.add('show');
   }
-  function stopVoice() { try { if (synth) synth.cancel(); } catch (e) {} keep.length = 0; stopLetterClip(); }
+  function stopVoice() { try { if (synth) synth.cancel(); } catch (e) {} keep.length = 0; stopLetterClip(); try { stopWrongM4(); } catch (e2) {} }
 
   function speakOnce(text, opts) {
     opts = opts || {};
@@ -746,7 +836,8 @@
   var state = {
     session:0, scene:0, pts:[], lens:null, progress:0, target:0,
     letters:[], doors:[], gateOpen:false, particles:[], lastInput:0, hintShown:false,
-    pickup:null, facing:1, dragging:false, raf:0, _collectLock:false, _sceneDone:false
+    pickup:null, facing:1, dragging:false, raf:0, _collectLock:false, _sceneDone:false,
+    _doorRejectGesture:false
   };
   T.state = state;
 
@@ -812,6 +903,7 @@
     state.gateOpen=false; state.particles=[]; state.lastInput=Date.now(); state.hintShown=false;
     state.pickup=null; state.facing=1; state._sceneDone=false; state._collectLock=false;
     state.doorCueSpoken=false; state.atDoors=false; state._doorCueBusy=false; state._surprisePlayed=false; state._lastDoorCueAt=0;
+    state._doorRejectGesture=false;
     state._transitioning=false; state._runFrom=null; state._runTo=null; state._runStart=0; state._runDur=1400;
     state._nextStepAt=0; state._musicStarted=false; state._musicUntil=0;
     caption(''); updateSceneLabel(); updateLetterRow();
@@ -894,14 +986,15 @@
 
   function hitDoorAt(x, y) {
     if (!state.doors) return null;
-    // Generous padding so a toddler tap on the door or its letter still counts.
-    var padX = 44, padTop = 44, padBottom = 70;
+    // Padding so a toddler tap on the door or its letter still counts, but not so wide
+    // that a clear tap on door 2/3 is attributed to door 1 (centers are 150px apart, w=130).
+    var padX = 24, padTop = 36, padBottom = 56;
     var best = null, bestD = 1e15;
     for (var i = 0; i < state.doors.length; i++) {
       var d = state.doors[i];
       var left = d.x - d.w / 2 - padX, right = d.x + d.w / 2 + padX;
       var top = d.y - d.h - padTop, bottom = d.y + padBottom;
-      if (x > left && x < right && y > top && y < bottom) {
+      if (x >= left && x <= right && y >= top && y <= bottom) {
         var dx = x - d.x, dy = y - (d.y - d.h / 2), dd = dx * dx + dy * dy;
         if (dd < bestD) { bestD = dd; best = d; }
       }
@@ -915,6 +1008,7 @@
     state.gateOpen = true;
     state._transitioning = true;
     state.dragging = false;
+    state._doorRejectGesture = false;
     state._runFrom = { x: p.x, y: p.y };
     state._runTo = { x: d.x, y: d.y - 12 };
     state._runStart = Date.now();
@@ -930,15 +1024,16 @@
     if (row) row.classList.remove('door-choice');
     log({ t: 'door-open', letter: d.ch });
   }
-  /** Returns true if the tap was on a door during choice (consumes pointer; wrong door = total no-op). */
+  /** Returns true if the tap was on a door during choice (consumes pointer). Wrong door speaks 唔啱 and stays shut. */
   function tryPushDoor(x, y, g) {
     if (state._transitioning || state.gateOpen) return true;
+    if (state._doorRejectGesture) return true; // same gesture already rejected a wrong door — do not slide onto correct
     if (!doorsChoiceActive()) return false;
     var d = hitDoorAt(x, y);
     if (!d) return false;
     if (!d.correct) {
-      // Wrong door: no open, no sfx, no speech, no movement.
-      log({ t: 'door-wrong-noop', letter: d.ch, want: (correctDoor() && correctDoor().ch) });
+      // Wrong door: loudly 唔啱; door does not open / move; cancel gesture so a slide cannot open the correct door.
+      rejectWrongDoor(d, 'door');
       return true;
     }
     beginDoorRun(d);
@@ -951,7 +1046,8 @@
     for (var i = 0; i < state.doors.length; i++) if (state.doors[i].ch === ch) { d = state.doors[i]; break; }
     if (!d) return false;
     if (!d.correct) {
-      log({ t: 'door-wrong-noop', letter: d.ch, want: (correctDoor() && correctDoor().ch), via: 'chip' });
+      // Wrong letter-row chip: same as wrong door — 唔啱, no open.
+      rejectWrongDoor(d, 'chip');
       return true;
     }
     beginDoorRun(d);
@@ -962,6 +1058,8 @@
     e.preventDefault(); ensureAudio();
     // After a correct door is chosen, ignore further path retargets (pointermove used to cancel the walk-through).
     if (state._transitioning || state.gateOpen) return;
+    // After a wrong-door hit in this gesture, ignore further door/path input until pointerup.
+    if (state._doorRejectGesture) return;
     var pt=pointerToCanvas(e, true);
     // Three-door choice: door taps take priority. Wrong door = no path retarget.
     if (tryPushDoor(pt.x, pt.y, gen)) {
@@ -998,8 +1096,8 @@
   }
   board.addEventListener('pointerdown', onBoardDown);
   board.addEventListener('pointermove', function(e){ if(state.dragging) onPointer(e); });
-  board.addEventListener('pointerup', function(){ state.dragging=false; });
-  board.addEventListener('pointercancel', function(){ state.dragging=false; });
+  board.addEventListener('pointerup', function(){ state.dragging=false; state._doorRejectGesture=false; });
+  board.addEventListener('pointercancel', function(){ state.dragging=false; state._doorRejectGesture=false; });
   document.getElementById('letterRow').addEventListener('pointerdown', function (e) {
     if (T.scene!=='play') return;
     var el = e.target && e.target.closest ? e.target.closest('[data-door]') : e.target;
