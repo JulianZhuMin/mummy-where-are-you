@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：行路執英文字母，最後同媽媽擁抱。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="1.7">
+<meta name="app-version" content="1.8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -143,7 +143,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '1.7';
+  var APP_VERSION = '1.8';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -335,26 +335,36 @@
       }
       pickVoices();
       try { if (synth.paused) synth.resume(); } catch (e1) {}
-      var u = new SpeechSynthesisUtterance(text), done = false, timer;
+      // iOS often swallows a bare single Latin letter; allow a spoken form that still means only that letter.
+      var spoken = text;
+      if (opts.lang === 'en' && opts.letterCue) {
+        spoken = String(text || '').replace(/\.+$/, '') + '.';
+      }
+      var u = new SpeechSynthesisUtterance(spoken), done = false, timer, startedAt = Date.now();
       if (opts.lang === 'en') {
+        // Prefer a real English voice; if none, still force en-US and never attach a Cantonese voice.
         u.lang = enVoice ? enVoice.lang.replace(/_/g, '-') : 'en-US';
         if (enVoice) u.voice = enVoice;
-        u.rate = opts.rate || 0.88; u.pitch = opts.pitch || 1.05;
+        u.rate = opts.rate != null ? opts.rate : (opts.letterCue ? 0.72 : 0.88);
+        u.pitch = opts.pitch != null ? opts.pitch : 1.05;
       } else {
         u.lang = voice ? voice.lang.replace(/_/g, '-') : 'zh-HK';
         if (voice) u.voice = voice;
         u.rate = opts.rate || 0.92; u.pitch = opts.pitch || 1.08;
       }
-      u.volume = 1;
+      u.volume = opts.volume != null ? opts.volume : 1;
       function fin() {
         if (done) return; done = true; clearTimeout(timer);
         var i = keep.indexOf(u); if (i >= 0) keep.splice(i, 1);
         resolve('end');
       }
+      u.onstart = function () { startedAt = Date.now(); log({ t: 'speak-start', text: spoken, lang: opts.lang || 'zh' }); };
       u.onend = fin; u.onerror = fin;
-      timer = setTimeout(fin, Math.min(14000, 2200 + 400 * String(text).length) / SPEED);
+      // Letter cues need a longer floor so a silent iOS onend does not instantly unlock the 6s repeat.
+      var floor = opts.letterCue ? 1200 : (2200 + 400 * String(spoken).length);
+      timer = setTimeout(fin, Math.min(14000, floor) / SPEED);
       keep.push(u);
-      try { synth.speak(u); log({ t: 'speak', text: text, lang: opts.lang || 'zh', voice: (opts.lang === 'en' ? (enVoice && enVoice.name) : (voice && voice.name)) }); }
+      try { synth.speak(u); log({ t: 'speak', text: spoken, show: opts.show || text, lang: opts.lang || 'zh', voice: (opts.lang === 'en' ? (enVoice && enVoice.name) : (voice && voice.name)), letterCue: !!opts.letterCue }); }
       catch (e) { fin(); }
     });
   }
@@ -671,7 +681,7 @@
     if (!state.lens || !state.doors || !state.doors.length) return false;
     return state.progress >= state.lens.total * 0.78;
   }
-  /** Spoken cue is only the correct door letter in English, clearly at full volume. No other words. */
+  /** Spoken cue is only the correct door letter in English. Use "A." so iOS actually vocalizes it; caption stays the letter. */
   async function playDoorCue(g) {
     if (!doorsChoiceActive() || state._doorCueBusy) return;
     var target = correctDoor();
@@ -679,14 +689,25 @@
     state._doorCueBusy = true;
     state.doorCueSpoken = true;
     var ch = target.ch;
+    var spoken = ch + '.';
     try {
       caption(ch, ch);
       var cap = document.getElementById('caption');
       if (cap) cap.classList.add('door-tap');
       var row = document.getElementById('letterRow');
       if (row) row.classList.add('door-choice');
-      log({ t: 'door-cue', letter: ch, text: ch });
-      await say(ch, g, { lang: 'en', captionZh: ch, captionEn: ch });
+      pickVoices();
+      try { if (synth && synth.paused) synth.resume(); } catch (eR) {}
+      log({ t: 'door-cue', letter: ch, text: spoken, enVoice: enVoice ? enVoice.name : null });
+      // letterCue: English only, slower, "A." form; no 開 / 門啦 / "letter A" / other words.
+      await say(spoken, g, {
+        lang: 'en',
+        letterCue: true,
+        rate: 0.7,
+        show: ch,
+        captionZh: ch,
+        captionEn: ch
+      });
     } catch (e) {
       if (e && e.cancelled) throw e;
     } finally {
