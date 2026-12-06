@@ -835,7 +835,7 @@
 
   var state = {
     session:0, scene:0, pts:[], lens:null, progress:0, target:0,
-    letters:[], doors:[], gateOpen:false, particles:[], lastInput:0, hintShown:false,
+    letters:[], doors:[], correctLetter:null, gateOpen:false, particles:[], lastInput:0, hintShown:false,
     pickup:null, facing:1, dragging:false, raf:0, _collectLock:false, _sceneDone:false,
     _doorRejectGesture:false
   };
@@ -849,10 +849,17 @@
       return { ch: ch, dist: dist, x: p.x, y: p.y - 40, got: false };
     });
   }
-  /** Three door letters: scene letters (+ decoys if needed), then shuffled each scene. Correct = sc.letters[0] by letter, not position. */
+  /** Pick the hidden correct letter from this scene's group only (never a decoy; not always index 0). */
+  function pickCorrectLetter(sc) {
+    var pool = sc.letters.slice();
+    if (!pool.length) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  /** Three door letters: the group's letters (+ one non-correct decoy if the group has only two), then shuffled. */
   function doorLettersForScene(sc) {
     var letters = sc.letters.slice();
-    var decoys = ['X', 'Q', 'K', 'P', 'F', 'J'];
+    // Prefer decoys not in this group; avoid X (already in VWX) so YZ does not reuse it.
+    var decoys = ['Q', 'K', 'P', 'F', 'J', 'H', 'M', 'R', 'X'];
     var di = 0;
     while (letters.length < 3 && di < decoys.length) {
       if (letters.indexOf(decoys[di]) < 0) letters.push(decoys[di]);
@@ -870,7 +877,7 @@
   }
   function layoutDoors(sc) {
     var letters = doorLettersForScene(sc);
-    var correct = sc.letters[0];
+    var correct = state.correctLetter;
     var end = state.pts[state.pts.length - 1];
     var gap = 150;
     var w = 130;
@@ -907,6 +914,7 @@
     var sc = SESSIONS[state.session].scenes[state.scene];
     state.pts = buildPath(sc.theme); state.lens = pathLen(state.pts);
     state.progress=0; state.target=0; state.letters=layoutLetters(sc);
+    state.correctLetter = pickCorrectLetter(sc);
     state.doors = layoutDoors(sc);
     state.gateOpen=false; state.particles=[]; state.lastInput=Date.now(); state.hintShown=false;
     state.pickup=null; state.facing=1; state._sceneDone=false; state._collectLock=false;
@@ -919,7 +927,7 @@
     if (cap) cap.classList.remove('door-tap');
     var row = document.getElementById('letterRow');
     if (row) row.classList.remove('door-choice');
-    log({ t:'start-scene', session:state.session, scene:state.scene, letters:sc.letters.slice(), doors:state.doors.map(function(d){return d.ch;}), correct:sc.letters[0] });
+    log({ t:'start-scene', session:state.session, scene:state.scene, group:sc.letters.slice(), doors:state.doors.map(function(d){return d.ch;}), correct:state.correctLetter });
   }
   function allGot() { return state.letters.every(function (L) { return L.got; }); }
   function nearestRemainingLetter() {
