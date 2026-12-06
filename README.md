@@ -4,6 +4,9 @@ Chinese: 搵媽媽 (U+6435). English: **Mummy Where Are You**.
 
 Play: https://julianzhumin.github.io/mummy-where-are-you/
 
+## v2.0
+Retitles the live game from v1.10 to v2.0 so the version is not misread as v1.1 (screen readers often speak 1.10 like 1.1). Gameplay, audio, door-letter MP3 cues, footsteps, transition music, and background-music behavior are unchanged from v1.10. `APP_VERSION` 2.0; cache `mummy-where-are-you-v2.0`.
+
 ## v1.10
 Adds a soft looping park background bed (`audio/bgm-soft-park.mp3`). It starts when the toddler taps Play (user gesture, so iOS Safari allows it), loops quietly under speech / letter clips / SFX, ducks lower while those play, continues across scenes, and stops when returning to the title. Letter door cues, footsteps, transition music, and other scene speech are unchanged. `APP_VERSION` 1.10; cache `mummy-where-are-you-v1.10`.
 
