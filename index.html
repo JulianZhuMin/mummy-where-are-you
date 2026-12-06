@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：行路執英文字母，最後同媽媽擁抱。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="1.6">
+<meta name="app-version" content="1.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -70,8 +70,10 @@
     display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: clamp(13px, 3vh, 18px);
     background: #ffffffaa; border: 3px solid #fff; color: #3b2f2a; opacity: .45; }
   #letterRow .chip.got { opacity: 1; background: #FFB347; color: #fff; border-color: #E0561B; }
+  #letterRow.door-choice .chip { cursor: pointer; opacity: 1; }
+  #caption.door-tap { pointer-events: auto; cursor: pointer; }
   #board-wrap { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;
-    padding: 2px 8px max(8px, env(safe-area-inset-bottom)); }
+    padding: 2px 8px max(8px, env(safe-area-inset-bottom)); touch-action: none; }
   #cv { display: block; width: min(100%, calc(100vh * 16 / 9)); height: auto; max-height: 100%;
     border-radius: 18px; background: #B8E4F0; touch-action: none; cursor: pointer; box-shadow: 0 8px 0 #00000018; }
 
@@ -141,7 +143,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '1.6';
+  var APP_VERSION = '1.7';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -224,6 +226,19 @@
       // sustain sparkle
       [1046.5, 1318.5, 1568].forEach(function (f, i) {
         tone('sine', t + 2.1 + i * 0.12, 0.45, f, 0.2);
+      });
+    } else if (kind === 'step') {
+      // One soft 咕 footfall (not TTS).
+      tone('triangle', t, 0.1, 170, 0.24);
+      tone('sine', t, 0.08, 88, 0.18);
+    } else if (kind === 'transition') {
+      // Happy ding-ding-dang short music ~3.6s (Web Audio only — not TTS).
+      var ding = [659.25, 783.99, 880, 783.99, 987.77, 880, 1046.5, 880, 1174.7, 1046.5, 1318.5, 1046.5, 1568];
+      ding.forEach(function (f, i) {
+        tone(i % 2 ? 'triangle' : 'sine', t + i * 0.2, 0.36, f, 0.28);
+      });
+      [1046.5, 1318.5, 1568].forEach(function (f, i) {
+        tone('sine', t + 2.6 + i * 0.14, 0.5, f, 0.22);
       });
     }
   }
@@ -597,12 +612,13 @@
     var letters = doorLettersForScene(sc);
     var correct = sc.letters[0];
     var end = state.pts[state.pts.length - 1];
-    var gap = 140;
-    var w = 110;
+    var gap = 150;
+    var w = 130;
+    var h = 200;
     var startX = Math.max(w / 2 + 16, Math.min(end.x - gap, cv.width - w / 2 - 16 - 2 * gap));
     var y = Math.min(end.y + 8, cv.height - 8);
     return letters.map(function (ch, i) {
-      return { ch: ch, x: startX + i * gap, y: y, w: w, h: 170, open: false, correct: ch === correct };
+      return { ch: ch, x: startX + i * gap, y: y, w: w, h: h, open: false, correct: ch === correct };
     });
   }
   function correctDoor() {
@@ -617,8 +633,11 @@
   function updateLetterRow() {
     var row = document.getElementById('letterRow'); row.innerHTML='';
     state.letters.forEach(function (L) {
-      var s=document.createElement('span'); s.className='chip'+(L.got?' got':''); s.textContent=L.ch; row.appendChild(s);
+      var s=document.createElement('span'); s.className='chip'+(L.got?' got':''); s.textContent=L.ch;
+      s.setAttribute('data-door', L.ch);
+      row.appendChild(s);
     });
+    row.classList.toggle('door-choice', doorsChoiceActive());
   }
   function updateSceneLabel() {
     var sess=SESSIONS[state.session], sc=sess.scenes[state.scene];
@@ -632,7 +651,13 @@
     state.gateOpen=false; state.particles=[]; state.lastInput=Date.now(); state.hintShown=false;
     state.pickup=null; state.facing=1; state._sceneDone=false; state._collectLock=false;
     state.doorCueSpoken=false; state.atDoors=false; state._doorCueBusy=false; state._surprisePlayed=false; state._lastDoorCueAt=0;
+    state._transitioning=false; state._runFrom=null; state._runTo=null; state._runStart=0; state._runDur=1400;
+    state._nextStepAt=0; state._musicStarted=false; state._musicUntil=0;
     caption(''); updateSceneLabel(); updateLetterRow();
+    var cap = document.getElementById('caption');
+    if (cap) cap.classList.remove('door-tap');
+    var row = document.getElementById('letterRow');
+    if (row) row.classList.remove('door-choice');
     log({ t:'start-scene', session:state.session, scene:state.scene, letters:sc.letters.slice(), doors:state.doors.map(function(d){return d.ch;}), correct:sc.letters[0] });
   }
   function allGot() { return state.letters.every(function (L) { return L.got; }); }
@@ -646,7 +671,7 @@
     if (!state.lens || !state.doors || !state.doors.length) return false;
     return state.progress >= state.lens.total * 0.78;
   }
-  /** Spoken cue is exactly 「開 {ch} 門啦」: 開 (zh-HK) + letter (en) + 門啦 (zh-HK). No other words. */
+  /** Spoken cue is only the correct door letter in English, clearly at full volume. No other words. */
   async function playDoorCue(g) {
     if (!doorsChoiceActive() || state._doorCueBusy) return;
     var target = correctDoor();
@@ -654,13 +679,14 @@
     state._doorCueBusy = true;
     state.doorCueSpoken = true;
     var ch = target.ch;
-    var cueShow = '開 ' + ch + ' 門啦';
     try {
-      caption(cueShow, 'Open door ' + ch);
-      log({ t: 'door-cue', letter: ch, text: cueShow });
-      await say('開', g, { captionZh: cueShow, captionEn: 'Open door ' + ch });
-      await say(ch, g, { lang: 'en', captionZh: cueShow, captionEn: 'Letter ' + ch });
-      await say('門啦', g, { captionZh: cueShow, captionEn: 'Open door ' + ch });
+      caption(ch, ch);
+      var cap = document.getElementById('caption');
+      if (cap) cap.classList.add('door-tap');
+      var row = document.getElementById('letterRow');
+      if (row) row.classList.add('door-choice');
+      log({ t: 'door-cue', letter: ch, text: ch });
+      await say(ch, g, { lang: 'en', captionZh: ch, captionEn: ch });
     } catch (e) {
       if (e && e.cancelled) throw e;
     } finally {
@@ -702,22 +728,47 @@
     }
   }
 
-  function pointerToCanvas(e) {
-    var r=cv.getBoundingClientRect(), cx=e.clientX, cy=e.clientY;
-    if (e.touches&&e.touches[0]){cx=e.touches[0].clientX;cy=e.touches[0].clientY;}
-    else if(e.changedTouches&&e.changedTouches[0]){cx=e.changedTouches[0].clientX;cy=e.changedTouches[0].clientY;}
-    return { x:(cx-r.left)*(cv.width/r.width), y:(cy-r.top)*(cv.height/r.height) };
-  }
   function hitDoorAt(x, y) {
     if (!state.doors) return null;
+    // Generous padding so a toddler tap on the door or its letter still counts.
+    var padX = 44, padTop = 44, padBottom = 70;
+    var best = null, bestD = 1e15;
     for (var i = 0; i < state.doors.length; i++) {
       var d = state.doors[i];
-      if (x > d.x - d.w / 2 && x < d.x + d.w / 2 && y > d.y - d.h && y < d.y + 20) return d;
+      var left = d.x - d.w / 2 - padX, right = d.x + d.w / 2 + padX;
+      var top = d.y - d.h - padTop, bottom = d.y + padBottom;
+      if (x > left && x < right && y > top && y < bottom) {
+        var dx = x - d.x, dy = y - (d.y - d.h / 2), dd = dx * dx + dy * dy;
+        if (dd < bestD) { bestD = dd; best = d; }
+      }
     }
-    return null;
+    return best;
+  }
+  function beginDoorRun(d) {
+    var p = pointAt(state.pts, state.lens, state.progress);
+    try { stopVoice(); } catch (e0) {}
+    d.open = true;
+    state.gateOpen = true;
+    state._transitioning = true;
+    state.dragging = false;
+    state._runFrom = { x: p.x, y: p.y };
+    state._runTo = { x: d.x, y: d.y - 12 };
+    state._runStart = Date.now();
+    state._runDur = 1400;
+    state._nextStepAt = 0;
+    state._musicStarted = false;
+    state._musicUntil = 0;
+    state.facing = (state._runTo.x >= state._runFrom.x) ? 1 : -1;
+    spawnBurst(d.x, d.y - d.h / 2);
+    var cap = document.getElementById('caption');
+    if (cap) cap.classList.remove('door-tap');
+    var row = document.getElementById('letterRow');
+    if (row) row.classList.remove('door-choice');
+    log({ t: 'door-open', letter: d.ch });
   }
   /** Returns true if the tap was on a door during choice (consumes pointer; wrong door = total no-op). */
   function tryPushDoor(x, y, g) {
+    if (state._transitioning || state.gateOpen) return true;
     if (!doorsChoiceActive()) return false;
     var d = hitDoorAt(x, y);
     if (!d) return false;
@@ -726,24 +777,28 @@
       log({ t: 'door-wrong-noop', letter: d.ch, want: (correctDoor() && correctDoor().ch) });
       return true;
     }
-    d.open = true;
-    state.gateOpen = true;
-    state.target = state.lens.total;
-    state.facing = 1;
-    sfx('surprise');
-    state._surprisePlayed = true;
-    spawnBurst(d.x, d.y - d.h / 2);
-    log({ t: 'door-open', letter: d.ch });
-    Promise.resolve(say(LINES.gate, g, {
-      captionZh: LINES.gate,
-      captionEn: 'All letters collected! The gate is open — walk through to find Mummy!'
-    })).catch(function () {});
+    beginDoorRun(d);
+    return true;
+  }
+  function pushDoorByLetter(ch, g) {
+    if (state._transitioning || state.gateOpen) return true;
+    if (!doorsChoiceActive() || !ch) return false;
+    var d = null;
+    for (var i = 0; i < state.doors.length; i++) if (state.doors[i].ch === ch) { d = state.doors[i]; break; }
+    if (!d) return false;
+    if (!d.correct) {
+      log({ t: 'door-wrong-noop', letter: d.ch, want: (correctDoor() && correctDoor().ch), via: 'chip' });
+      return true;
+    }
+    beginDoorRun(d);
     return true;
   }
   function onPointer(e) {
     if (T.scene!=='play') return;
     e.preventDefault(); ensureAudio();
-    var pt=pointerToCanvas(e);
+    // After a correct door is chosen, ignore further path retargets (pointermove used to cancel the walk-through).
+    if (state._transitioning || state.gateOpen) return;
+    var pt=pointerToCanvas(e, true);
     // Three-door choice: door taps take priority. Wrong door = no path retarget.
     if (tryPushDoor(pt.x, pt.y, gen)) {
       state.lastInput = Date.now();
@@ -754,10 +809,54 @@
     if (dist>state.progress) state.facing=1; else if (dist<state.progress-2) state.facing=-1;
     state.target=dist; state.lastInput=Date.now(); state.hintShown=false;
   }
-  cv.addEventListener('pointerdown', function(e){ state.dragging=true; try{cv.setPointerCapture(e.pointerId);}catch(err){} onPointer(e); });
-  cv.addEventListener('pointermove', function(e){ if(state.dragging) onPointer(e); });
-  cv.addEventListener('pointerup', function(){ state.dragging=false; });
-  cv.addEventListener('pointercancel', function(){ state.dragging=false; });
+  function pointerToCanvas(e, clamp) {
+    var r=cv.getBoundingClientRect(), cx=e.clientX, cy=e.clientY;
+    if (e.touches&&e.touches[0]){cx=e.touches[0].clientX;cy=e.touches[0].clientY;}
+    else if(e.changedTouches&&e.changedTouches[0]){cx=e.changedTouches[0].clientX;cy=e.changedTouches[0].clientY;}
+    var x=(cx-r.left)*(cv.width/Math.max(1,r.width)), y=(cy-r.top)*(cv.height/Math.max(1,r.height));
+    if (clamp) { x=Math.max(0,Math.min(cv.width,x)); y=Math.max(0,Math.min(cv.height,y)); }
+    return { x:x, y:y };
+  }
+  function clientXY(e) {
+    var cx=e.clientX, cy=e.clientY;
+    if (e.touches&&e.touches[0]){cx=e.touches[0].clientX;cy=e.touches[0].clientY;}
+    else if(e.changedTouches&&e.changedTouches[0]){cx=e.changedTouches[0].clientX;cy=e.changedTouches[0].clientY;}
+    return { cx:cx, cy:cy };
+  }
+  var board = document.getElementById('board-wrap');
+  function onBoardDown(e) {
+    if (T.scene!=='play') return;
+    var r=cv.getBoundingClientRect(), p=clientXY(e), pad=56;
+    if (p.cx < r.left-pad || p.cx > r.right+pad || p.cy < r.top-pad || p.cy > r.bottom+pad) return;
+    state.dragging=true;
+    try { board.setPointerCapture(e.pointerId); } catch (err) {}
+    onPointer(e);
+  }
+  board.addEventListener('pointerdown', onBoardDown);
+  board.addEventListener('pointermove', function(e){ if(state.dragging) onPointer(e); });
+  board.addEventListener('pointerup', function(){ state.dragging=false; });
+  board.addEventListener('pointercancel', function(){ state.dragging=false; });
+  document.getElementById('letterRow').addEventListener('pointerdown', function (e) {
+    if (T.scene!=='play') return;
+    var el = e.target && e.target.closest ? e.target.closest('[data-door]') : e.target;
+    var ch = el && el.getAttribute ? el.getAttribute('data-door') : '';
+    if (!ch) return;
+    e.preventDefault(); e.stopPropagation(); ensureAudio();
+    if (pushDoorByLetter(ch, gen)) {
+      state.lastInput = Date.now();
+      state.hintShown = false;
+    }
+  });
+  document.getElementById('caption').addEventListener('pointerdown', function (e) {
+    if (T.scene!=='play' || !doorsChoiceActive()) return;
+    e.preventDefault(); e.stopPropagation(); ensureAudio();
+    var d = correctDoor();
+    if (d) {
+      pushDoorByLetter(d.ch, gen);
+      state.lastInput = Date.now();
+      state.hintShown = false;
+    }
+  });
 
   function loop() {
     state.raf = requestAnimationFrame(loop);
@@ -771,6 +870,15 @@
       drawDoors(g2, state.doors, doorsChoiceActive() && nearDoors());
       state.letters.forEach(function(L){ drawLetter(g2,L.x,L.y,L.ch,now,L.got); });
       var p=pointAt(state.pts,state.lens,state.progress);
+      if (state._runTo && state._runFrom && state._runStart) {
+        var uLin = Math.min(1, (now - state._runStart) / (state._runDur || 1400));
+        var u = uLin * uLin * (3 - 2 * uLin);
+        p = {
+          x: state._runFrom.x + (state._runTo.x - state._runFrom.x) * u,
+          y: state._runFrom.y + (state._runTo.y - state._runFrom.y) * u
+        };
+        if (uLin < 1) p.y += Math.abs(Math.sin(uLin * Math.PI * 8)) * 8;
+      }
       drawToddler(g2,p.x,p.y-8,state.facing);
       if (state.pickup && now-state.pickup.t<900) {
         var k=(now-state.pickup.t)/900, sc=1+Math.sin(k*Math.PI)*1.2;
@@ -804,7 +912,7 @@
       }
       if (!state._collectLock) tryCollectNear(gen);
 
-      // Door-choice cue: 「開 {ch} 門啦」 once on arrival; repeat only after ~6s still there.
+      // Door-choice cue: speak only the correct door letter (English) once on arrival; repeat only after ~6s still there.
       if (doorsChoiceActive() && nearDoors()) {
         if (!state.atDoors) {
           state.atDoors = true;
@@ -820,15 +928,22 @@
         state.atDoors = false;
       }
 
-      // Walk through the opened correct door into the next scene.
-      // Surprise jingle already played on correct push; keep once via _surprisePlayed.
-      if (state.gateOpen && state.progress >= state.lens.total - 25) {
-        if (!state._surprisePlayed) {
-          state._surprisePlayed = true;
-          sfx('surprise');
-          log({ t: 'surprise-jingle' });
+      // After a correct door: run to it with 咕咕咕 footsteps, then ding-ding-dang music, then next scene.
+      if (state._transitioning && state._runTo && !state._sceneDone) {
+        var runU = Math.min(1, (now - state._runStart) / (state._runDur || 1400));
+        if (runU < 1) {
+          if (!state._nextStepAt || now >= state._nextStepAt) {
+            sfx('step');
+            state._nextStepAt = now + 160;
+          }
+        } else if (!state._musicStarted) {
+          state._musicStarted = true;
+          sfx('transition');
+          log({ t: 'transition-music' });
+          state._musicUntil = now + 3600;
+        } else if (now >= state._musicUntil) {
+          state._sceneDone = true;
         }
-        state._sceneDone = true;
       }
     }
   }

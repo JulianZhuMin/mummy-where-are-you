@@ -1,6 +1,6 @@
 // Offline support for Mummy Where Are You 搵媽媽. Bump CACHE (and APP_VERSION in index.html) on every release.
 // Pages: network first (revalidated), cache fallback. Icons: cache first within a version.
-var CACHE = 'mummy-where-are-you-v1.6';
+var CACHE = 'mummy-where-are-you-v1.7';
 var FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
