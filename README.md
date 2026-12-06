@@ -4,6 +4,9 @@ Chinese: 搵媽媽 (U+6435). English: **Mummy Where Are You**.
 
 Play: https://julianzhumin.github.io/mummy-where-are-you/
 
+## v1.10
+Adds a soft looping park background bed (`audio/bgm-soft-park.mp3`). It starts when the toddler taps Play (user gesture, so iOS Safari allows it), loops quietly under speech / letter clips / SFX, ducks lower while those play, continues across scenes, and stops when returning to the title. Letter door cues, footsteps, transition music, and other scene speech are unchanged. `APP_VERSION` 1.10; cache `mummy-where-are-you-v1.10`.
+
 ## v1.9
 Three-door letter cues play pre-recorded English letter MP3s (`audio/letter-A.mp3` … `letter-Z.mp3`), reused from 快樂字母 (letter-street) `intro-A` … `intro-Z` clips. Those clips were originally generated with Microsoft edge-tts (`en-US-AnaNeural` at a slower rate for drawn-out letter names; A is spoken as "ay"; Z uses en-GB Maisie saying "Zed"). Door cues no longer use Web Speech / speechSynthesis. Captions still show only the letter. Other scenes, door-tap handling, 咕咕咕 run, and transition music unchanged. `APP_VERSION` 1.9; cache `mummy-where-are-you-v1.9`.
 

@@ -143,7 +143,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '1.9';
+  var APP_VERSION = '1.10';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -201,6 +201,7 @@
     if (ctx && typeof decodeLetterClip === 'function') {
       for (var li = 0; li < LETTER_CLIPS.length; li++) decodeLetterClip(LETTER_CLIPS[li]);
     }
+    if (ctx && typeof decodeBgm === 'function') decodeBgm();
     return !!ctx;
   }
 
@@ -226,6 +227,85 @@
     }).catch(function () { letterClipState[ch] = 'failed'; log({ t: 'letter-clip-fail', letter: ch }); });
   }
   LETTER_CLIPS.forEach(loadLetterClip);
+
+  // Soft looping park bed under speech / letter clips / SFX.
+  // Starts on the Play gesture (iOS Safari needs a user gesture). Never autoplays on load.
+  var bgmBuf = null, bgmSrc = null, bgmGain = null, bgmWanted = false, bgmDuckDepth = 0, bgmAb = null;
+  var BGM_VOL = 0.15, BGM_DUCK = 0.04;
+  function decodeBgm() {
+    if (!ctx || !bgmAb || bgmBuf) return;
+    try {
+      ctx.decodeAudioData(bgmAb.slice(0), function (b) {
+        bgmBuf = b;
+        if (bgmWanted) startBgm();
+      }, function () { log({ t: 'bgm-decode-fail' }); });
+    } catch (e) { log({ t: 'bgm-decode-throw' }); }
+  }
+  function loadBgm() {
+    fetch('./audio/bgm-soft-park.mp3?v=' + encodeURIComponent(APP_VERSION)).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.arrayBuffer();
+    }).then(function (ab) {
+      bgmAb = ab;
+      decodeBgm();
+    }).catch(function () { log({ t: 'bgm-load-fail' }); });
+  }
+  loadBgm();
+  function ensureBgmGain() {
+    if (!ensureAudio()) return null;
+    if (!bgmGain) {
+      bgmGain = ctx.createGain();
+      bgmGain.gain.value = BGM_VOL;
+      bgmGain.connect(master);
+    }
+    return bgmGain;
+  }
+  function applyBgmVol() {
+    if (!bgmGain || !ctx) return;
+    var v = document.hidden ? 0 : (bgmDuckDepth > 0 ? BGM_DUCK : BGM_VOL);
+    try {
+      var t = ctx.currentTime;
+      bgmGain.gain.cancelScheduledValues(t);
+      bgmGain.gain.setValueAtTime(bgmGain.gain.value, t);
+      bgmGain.gain.linearRampToValueAtTime(v, t + 0.14);
+    } catch (e) { try { bgmGain.gain.value = v; } catch (e2) {} }
+  }
+  function duckBgm(on) {
+    if (on) bgmDuckDepth += 1; else bgmDuckDepth = Math.max(0, bgmDuckDepth - 1);
+    applyBgmVol();
+  }
+  function startBgm() {
+    bgmWanted = true;
+    if (!ensureAudio()) return;
+    decodeBgm();
+    if (!bgmBuf || !ensureBgmGain()) return;
+    if (bgmSrc) { applyBgmVol(); return; }
+    try {
+      var s = ctx.createBufferSource();
+      s.buffer = bgmBuf;
+      s.loop = true;
+      s.connect(bgmGain);
+      bgmSrc = s;
+      s.onended = function () { if (bgmSrc === s) bgmSrc = null; };
+      s.start(0);
+      applyBgmVol();
+      log({ t: 'bgm-start', dur: bgmBuf.duration });
+    } catch (e) { bgmSrc = null; log({ t: 'bgm-start-fail' }); }
+  }
+  function stopBgm() {
+    bgmWanted = false;
+    try { if (bgmSrc) { bgmSrc.onended = null; bgmSrc.stop(); } } catch (e) {}
+    bgmSrc = null;
+    bgmDuckDepth = 0;
+    if (bgmGain && ctx) {
+      try { bgmGain.gain.cancelScheduledValues(ctx.currentTime); bgmGain.gain.value = 0; } catch (e2) {}
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+    applyBgmVol();
+  });
+
   function stopLetterClip() {
     try { if (letterSrc) { letterSrc.onended = null; letterSrc.stop(); } } catch (e) {}
     letterSrc = null;
@@ -238,12 +318,14 @@
         if (!letterClipBuf[ch]) { log({ t: 'letter-clip-missing', letter: ch, state: letterClipState[ch] }); return resolve('missing'); }
         try {
           stopLetterClip();
+          duckBgm(true);
           var s = ctx.createBufferSource();
           s.buffer = letterClipBuf[ch];
           s.connect(master);
           var done = false;
           var fin = function () {
             if (done) return; done = true;
+            duckBgm(false);
             try { s.onended = null; s.stop(); } catch (e2) {}
             if (letterSrc === s) letterSrc = null;
             resolve('end');
@@ -253,7 +335,7 @@
           s.start(0);
           log({ t: 'letter-clip', letter: ch, dur: letterClipBuf[ch].duration, via: 'file' });
           setTimeout(fin, letterClipBuf[ch].duration * 1000 + 400);
-        } catch (e) { resolve('throw'); }
+        } catch (e) { duckBgm(false); resolve('throw'); }
       }
       if (letterClipBuf[ch]) return go();
       var n = 0, t = setInterval(function () {
@@ -276,6 +358,10 @@
   function sfx(kind) {
     if (!ensureAudio()) return;
     var t = ctx.currentTime;
+    if (kind === 'transition' || kind === 'surprise' || kind === 'celebrate' || kind === 'fanfare') {
+      duckBgm(true);
+      setTimeout(function () { duckBgm(false); }, kind === 'transition' ? 4000 : kind === 'surprise' ? 3200 : 2200);
+    }
     if (kind === 'chime') [523.25, 659.25, 783.99].forEach(function (f, i) { tone('sine', t + i * 0.07, 0.28, f, 0.25); });
     else if (kind === 'fanfare') [392, 523.25, 659.25, 784].forEach(function (f, i) { tone('triangle', t + i * 0.09, 0.35, f, 0.25); });
     else if (kind === 'start') [392, 523.25, 659.25].forEach(function (f, i) { tone('triangle', t + i * 0.08, 0.22, f, 0.2); });
@@ -390,10 +476,11 @@
     opts = opts || {};
     return new Promise(function (resolve) {
       announce(opts.show || text);
+      duckBgm(true);
       if (!synth) {
         // TTS missing: still make sound so never captions-only silence
         try { sfx('chime'); } catch (e0) {}
-        setTimeout(resolve, 900 / SPEED);
+        setTimeout(function () { duckBgm(false); resolve(); }, 900 / SPEED);
         return;
       }
       pickVoices();
@@ -418,6 +505,7 @@
       u.volume = opts.volume != null ? opts.volume : 1;
       function fin() {
         if (done) return; done = true; clearTimeout(timer);
+        duckBgm(false);
         var i = keep.indexOf(u); if (i >= 0) keep.splice(i, 1);
         resolve('end');
       }
@@ -1051,12 +1139,12 @@
     goTitle();
   }
   function goTitle() {
-    stopVoice(); gen += 1; setScene('start'); show('start'); caption(''); drawTitleArt();
+    stopVoice(); stopBgm(); gen += 1; setScene('start'); show('start'); caption(''); drawTitleArt();
   }
 
   document.getElementById('start').addEventListener('pointerdown', function () { unlockAudioAll(); });
   document.getElementById('playBtn').addEventListener('click', function () {
-    unlockAudioAll(); sfx('start');
+    unlockAudioAll(); startBgm(); sfx('start');
     gen += 1; var g = gen;
     // Show game immediately (playable without waiting for welcome speech)
     setScene('play'); show('game');
@@ -1083,6 +1171,8 @@
   });
 
   T.unlock = unlockAudioAll;
+  T.startBgm = startBgm;
+  T.stopBgm = stopBgm;
   T.goTitle = goTitle;
   T.forceCollectAll = function () { state.letters.forEach(function(L){L.got=true;}); updateLetterRow(); /* does NOT open door */ };
   T.forceEndScene = function () { state.gateOpen=true; state.target=state.lens.total; state.progress=state.lens.total; state._sceneDone=true; };
