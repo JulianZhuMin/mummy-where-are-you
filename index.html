@@ -643,11 +643,45 @@
   }
   try { matchMedia('(orientation: portrait)').addEventListener('change', updateRotate); } catch (e) {}
 
+  // Per-device letter-group resume (same browser/origin only). Value = next group index 0..8 (ABC..YZ).
+  var PROGRESS_KEY = 'mummy-where-are-you:v2:nextGroup';
+  var GROUP_COUNT = 9; // 3 sessions × 3 scenes: ABC DEF GHI | JKL MNO PQR | STU VWX YZ
+  function groupIndexFromSessionScene(sess, scene) {
+    return (sess | 0) * 3 + (scene | 0);
+  }
+  function sessionSceneFromGroup(g) {
+    var n = ((g % GROUP_COUNT) + GROUP_COUNT) % GROUP_COUNT;
+    return { session: Math.floor(n / 3), scene: n % 3 };
+  }
+  function loadNextGroup() {
+    try {
+      var raw = localStorage.getItem(PROGRESS_KEY);
+      if (raw == null || raw === '') return 0;
+      var n = parseInt(raw, 10);
+      if (!isFinite(n) || n < 0 || n >= GROUP_COUNT) return 0;
+      return n;
+    } catch (e) {
+      return 0;
+    }
+  }
+  /** After a group is fully completed (correct door + run + transition), save the NEXT group. YZ wraps to ABC. */
+  function saveNextGroupAfterCompleted(completedGroupIndex) {
+    var next = (completedGroupIndex + 1) % GROUP_COUNT;
+    try { localStorage.setItem(PROGRESS_KEY, String(next)); } catch (e) {}
+    log({ t: 'progress-save', completed: completedGroupIndex, next: next, key: PROGRESS_KEY });
+    return next;
+  }
+
   var sessionIdx = 0;
   try {
     var saved = localStorage.getItem('mway-session');
     if (saved != null) sessionIdx = Math.max(0, Math.min(2, parseInt(saved, 10) || 0));
   } catch (e) {}
+  // Prefer resume group for the parent-panel highlight on load (Play uses progress, not this alone).
+  try {
+    var resumeAt = sessionSceneFromGroup(loadNextGroup());
+    sessionIdx = resumeAt.session;
+  } catch (e2) {}
   T.session = sessionIdx;
   function setSession(i, persist) {
     sessionIdx = Math.max(0, Math.min(2, i));
@@ -659,6 +693,8 @@
   }
   setSession(sessionIdx, false);
   document.querySelectorAll('.parent-panel button').forEach(function (b) {
+    // Parent picker still selects a session for display; it does NOT clear group progress.
+    // Play always resumes from PROGRESS_KEY (next group), not from scene 0 of this pick.
     b.addEventListener('click', function () { setSession(Number(b.getAttribute('data-session')), true); });
   });
 
@@ -1260,18 +1296,25 @@
   document.getElementById('playBtn').addEventListener('click', function () {
     unlockAudioAll(); startBgm(); sfx('start');
     gen += 1; var g = gen;
+    // Resume from the next unfinished letter group on this device (not always ABC / scene 0).
+    var startGroup = loadNextGroup();
+    var start = sessionSceneFromGroup(startGroup);
+    setSession(start.session, false);
     // Show game immediately (playable without waiting for welcome speech)
     setScene('play'); show('game');
-    state.session = sessionIdx; state.scene = 0; startScene();
+    state.session = start.session; state.scene = start.scene; startScene();
+    log({ t: 'play-resume', group: startGroup, session: start.session, scene: start.scene, key: PROGRESS_KEY });
     if (!state.raf) loop();
     (async function () {
       try {
         // Welcome plays aloud but does not block the maze
         say(LINES.welcome, g, { captionZh: LINES.welcome, captionEn: "Let's go find Mummy!" }).catch(function(){});
-        for (var si=0; si<SESSIONS[state.session].scenes.length; si++) {
+        for (var si = start.scene; si < SESSIONS[state.session].scenes.length; si++) {
           check(g);
-          if (si>0) { state.scene=si; startScene(); }
+          if (si !== start.scene) { state.scene = si; startScene(); }
           while (!state._sceneDone) { check(g); await wait(120,g); }
+          // Group completed only after correct door + run + transition (state._sceneDone).
+          saveNextGroupAfterCompleted(groupIndexFromSessionScene(state.session, si));
           sfx('chime');
           if (si < SESSIONS[state.session].scenes.length-1) {
             await say('做得好！去下一處啦！', g, { captionZh:'做得好！去下一處啦！', captionEn:'Well done! On to the next place!' });
@@ -1303,6 +1346,9 @@
     return tryPushDoor(d.x, d.y - d.h / 2, gen);
   };
   T.correctLetter = function () { var d = correctDoor(); return d ? d.ch : null; };
+  T.progressKey = PROGRESS_KEY;
+  T.loadNextGroup = loadNextGroup;
+  T.saveNextGroupAfterCompleted = saveNextGroupAfterCompleted;
   T.playSurprise = function () { sfx('surprise'); };
   T.collectFirst = function () {
     var L=state.letters[0]; if(!L) return; state.progress=L.dist; state.target=L.dist;
