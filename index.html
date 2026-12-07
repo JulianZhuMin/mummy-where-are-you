@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mummy Where Are You 搵媽媽</title>
-<meta name="description" content="搵媽媽 Mummy Where Are You：行路執英文字母，最後同媽媽擁抱。English title: Mummy Where Are You.">
+<meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白提示例如「A A」「F 門」「H 門」。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="2.2">
+<meta name="app-version" content="3.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -20,538 +20,176 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans HK", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
-    -webkit-text-size-adjust: 100%; }
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   button { font: inherit; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   .screen[hidden] { display: none !important; }
   :focus-visible { outline: 4px solid #1565c0; outline-offset: 4px; border-radius: 16px; }
-
   #start { background:
       radial-gradient(circle at 12% 18%, #ffe9a8 0 10%, transparent 11%),
       radial-gradient(circle at 88% 22%, #ffd6e7 0 12%, transparent 13%),
       radial-gradient(circle at 70% 78%, #c8f0c0 0 16%, transparent 17%),
       linear-gradient(180deg, #87CEEB 0%, #B8E4F0 38%, #FFF8E7 38%, #FFF8E7 72%, #A8D98A 72%, #8BC46A 100%);
     gap: min(1.6vh, 12px); text-align: center; }
-  .parent-toggle { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
-    z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-  .parent-toggle summary { list-style: none; cursor: pointer; min-width: 64px; min-height: 44px; padding: 8px 14px;
-    border-radius: 999px; background: #ffffffcc; border: 3px solid #ffb347aa; font-size: 14px; font-weight: 700; color: #6a5a50; }
-  .parent-toggle summary::-webkit-details-marker { display: none; }
-  .parent-panel { display: flex; gap: 6px; background: #fff; border: 3px solid #ffb34788; border-radius: 18px; padding: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
-  .parent-panel button { min-width: 64px; min-height: 48px; border: 0; border-radius: 14px; background: #f3efe6; font-weight: 800; font-size: 15px; cursor: pointer; }
-  .parent-panel button[aria-pressed="true"] { background: var(--accent); color: #fff; box-shadow: 0 4px 0 var(--accent-d); }
   .title-art { width: min(88vw, 520px); height: clamp(80px, 18vh, 140px); }
   .app-name { margin: 0; font-size: clamp(28px, 8vh, 54px); letter-spacing: .04em; line-height: 1.1; }
   .app-name .en { display: block; font-size: .42em; letter-spacing: .03em; font-weight: 700; color: #5e4f6e; margin-top: .12em; }
-  .sub { margin: 0; font-size: clamp(14px, 3.4vh, 20px); color: #6a5a50; max-width: 36em; padding: 0 16px; }
-  .en-line { display: block; font-size: .85em; font-weight: 600; color: #6a5a50; margin-top: .15em; }
-  .big-btn { min-width: min(62vw, 440px); min-height: 72px; padding: min(2.4vh, 16px) 36px; border: 0; border-radius: 999px;
+  .big-btn { min-width: min(78vw, 320px); min-height: clamp(64px, 12vh, 88px); border: 0; border-radius: 28px;
     font-size: clamp(28px, 9vh, 52px); font-weight: 800; letter-spacing: .18em; color: #fff; background: var(--accent);
-    box-shadow: 0 8px 0 var(--accent-d), 0 12px 24px rgba(0,0,0,.18); cursor: pointer;
-    animation: pulse 1.6s ease-in-out infinite; }
-  .big-btn:active { transform: translateY(5px); box-shadow: 0 3px 0 var(--accent-d); animation: none; }
-  .big-btn .en-line { color: #fff; font-size: .42em; letter-spacing: .05em; }
-  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
-
-  #game { background: #87CEEB; justify-content: flex-start; padding-top: max(4px, env(safe-area-inset-top)); }
-  #hud { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  #caption { margin: 2px auto 0; max-width: min(96vw, 34em); min-height: 1.35em; padding: .12em .8em; border-radius: 24px;
-    background: #fff; border: 3px solid #00000012; font-size: clamp(15px, 4.6vh, 30px); font-weight: 800; text-align: center; line-height: 1.15;
-    opacity: 0; transition: opacity calc(.2s / var(--spd)); pointer-events: none; }
-  #caption .en { display: block; font-size: .55em; font-weight: 700; color: #6a5a50; }
+    box-shadow: 0 8px 0 var(--accent-d), 0 12px 24px rgba(0,0,0,.18); cursor: pointer; margin-top: 4px; }
+  .big-btn .en-line { display: block; color: #fff; font-size: .42em; letter-spacing: .05em; font-weight: 700; opacity: .95; }
+  .sub { max-width: min(92vw, 640px); margin: 4px 12px 0; font-size: clamp(14px, 2.6vh, 18px); line-height: 1.45; color: #4a3f38; }
+  .sub .en-line { display: block; margin-top: .35em; color: #5e4f6e; font-size: .92em; }
+  #game { background: #1a1a1a; padding: 0; }
+  #board-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  #cv { width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16));
+    max-width: 100%; max-height: 100%; background: #87CEEB; touch-action: none; cursor: pointer; }
+  #hud { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    z-index: 2; width: min(92vw, 720px); pointer-events: none; text-align: center; }
+  #caption { display: inline-block; max-width: 100%; padding: 8px 16px; border-radius: 16px; background: #ffffffdd;
+    font-size: clamp(16px, 3.2vh, 22px); font-weight: 700; color: #3b2f2a; opacity: 0; transition: opacity calc(.2s / var(--spd)); }
   #caption.show { opacity: 1; }
-  #sceneLabel { font-size: clamp(13px, 3.2vh, 18px); font-weight: 700; color: #fff; text-shadow: 0 1px 3px #0006; }
-  #sceneLabel .en { display: block; font-size: .85em; font-weight: 600; opacity: .92; }
-  #letterRow { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; min-height: 28px; }
-  #letterRow .chip { width: clamp(26px, 5vh, 36px); height: clamp(26px, 5vh, 36px); border-radius: 50%;
-    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: clamp(13px, 3vh, 18px);
-    background: #ffffffaa; border: 3px solid #fff; color: #3b2f2a; opacity: .45; }
-  #letterRow .chip.got { opacity: 1; background: #FFB347; color: #fff; border-color: #E0561B; }
-  #letterRow.door-choice .chip { cursor: pointer; opacity: 1; }
-  #caption.door-tap { pointer-events: auto; cursor: pointer; }
-  #board-wrap { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;
-    padding: 2px 8px max(8px, env(safe-area-inset-bottom)); touch-action: none; }
-  #cv { display: block; width: min(100%, calc(100vh * 16 / 9)); height: auto; max-height: 100%;
-    border-radius: 18px; background: #B8E4F0; touch-action: none; cursor: pointer; box-shadow: 0 8px 0 #00000018; }
-
-  #ending { background: linear-gradient(180deg, #87CEEB 0%, #FFE9A8 45%, #FFF8E7 70%, #A8D98A 100%); gap: 10px; text-align: center; }
-  #ending h2 { margin: 0; font-size: clamp(24px, 7vh, 44px); }
-  #ending .line { margin: 0; font-size: clamp(22px, 6vh, 36px); font-weight: 800; max-width: 20em; padding: 0 16px; }
-  #endingCanvas { width: min(92vw, 640px); height: auto; border-radius: 18px; box-shadow: 0 8px 0 #00000018; }
-
-  #rotate { display: none; position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5;
-    align-items: center; gap: 10px; padding: 8px 18px; border-radius: 24px; background: #fff; border: 3px solid #ff7a3d55;
-    font-size: 18px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
-  #rotate .txt { display: flex; flex-direction: column; line-height: 1.2; text-align: left; }
-  #rotate .en { font-size: 14px; color: #6a5a50; }
-  body.show-rotate #rotate { display: flex; }
-
-  @media (orientation: landscape) and (max-height: 430px) {
-    .title-art { height: clamp(56px, 16vh, 100px); }
-    .app-name { font-size: clamp(22px, 7vh, 40px); }
-    .big-btn { min-height: 60px; font-size: clamp(24px, 8vh, 40px); }
-  }
+  #caption .en { display: block; font-size: .78em; font-weight: 600; color: #5e4f6e; margin-top: 2px; }
+  #rotate { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; flex-direction: column;
+    gap: 12px; background: #fff8e7f2; color: #e0561b; font-weight: 800; text-align: center; padding: 24px; }
+  #rotate .en { display: block; font-size: .85em; color: #6a5a50; margin-top: 6px; font-weight: 600; }
+  #rotate svg { width: 56px; height: 56px; }
+  @media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
 </style>
 </head>
 <body>
 <div id="live" class="sr-only" aria-live="polite"></div>
-
 <section id="start" class="screen" aria-label="封面">
-  <details class="parent-toggle" id="parentToggle">
-    <summary aria-label="家長／導師選階段 Parent session picker">家長 ▾</summary>
-    <div class="parent-panel" role="group" aria-label="選擇階段">
-      <button type="button" data-session="0" aria-pressed="true">階段 1<span class="en-line" lang="en">Session 1</span></button>
-      <button type="button" data-session="1" aria-pressed="false">階段 2<span class="en-line" lang="en">Session 2</span></button>
-      <button type="button" data-session="2" aria-pressed="false">階段 3<span class="en-line" lang="en">Session 3</span></button>
-    </div>
-  </details>
   <canvas id="titleArt" class="title-art" width="640" height="200" aria-hidden="true"></canvas>
   <h1 class="app-name">搵媽媽<span class="en" lang="en">Mummy Where Are You</span></h1>
-  <!-- Play BEFORE the two description lines so VoiceOver finds 開始 first -->
+  <!-- Play BEFORE the cover blurb so VoiceOver finds 開始 first -->
   <button type="button" class="big-btn" id="playBtn" aria-label="開始 Play">開始<span class="en-line" lang="en">Play</span></button>
-  <p class="sub">一齊帶住小朋友角色行路，執英文字母，最後同媽媽擁抱見面！
-    <span class="en-line" lang="en">Guide the little toddler along gentle paths, collect alphabet letters, and hug Mummy at the end!</span>
+  <p class="sub">三歲半小朋友聽廣東話旁白，推啱有英文字母嘅門，穿過花園、祠堂同遊戲室，最後同媽媽見面。拱錯門完全冇事，淨係旁白提示嗰道門先會開。
+    <span class="en-line" lang="en">A short Cantonese letter-door adventure for toddlers. Listen to the narrator, push the matching letter door through a garden, an ancestral hall, and a Halloween playroom, then find Mummy. Wrong doors do nothing.</span>
   </p>
+  <p class="sr-only">媽媽會講：BB 你好叻呀，終於搵到你啦。旁白提示例如 A A、F 門、H 門。</p>
 </section>
-
 <section id="game" class="screen" hidden aria-label="遊戲">
-  <div id="hud">
-    <div id="caption" aria-hidden="true"></div>
-    <div id="sceneLabel"></div>
-    <div id="letterRow" aria-label="本場字母"></div>
-  </div>
+  <div id="hud"><div id="caption" aria-hidden="true"></div></div>
   <div id="board-wrap">
-    <canvas id="cv" width="1280" height="720" role="img" aria-label="小路同字母"></canvas>
+    <canvas id="cv" width="1280" height="720" role="img" aria-label="場景同字母門"></canvas>
   </div>
 </section>
-
-<section id="ending" class="screen" hidden aria-label="結局">
-  <canvas id="endingCanvas" width="960" height="540" aria-hidden="true"></canvas>
-  <h2>見到媽媽啦！<span class="en-line" lang="en">You found Mummy!</span></h2>
-  <p class="line" id="endingLine">乖仔叻叻。終於見到你啦。</p>
-  <p class="en-line" lang="en">Good boy, well done. I finally see you again.</p>
-</section>
-
 <div id="rotate" aria-hidden="true">
   <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="12" y="4" width="16" height="28" rx="3" fill="none" stroke="#e0561b" stroke-width="3"/></svg>
   <div class="txt">請轉橫機玩<span class="en">Please turn your device sideways</span></div>
 </div>
-
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.2';
+  var APP_VERSION = '3.0';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
+  var TITLE_ZH = "搵媽媽";
+  var MUM_LINE = "BB 你好叻呀，終於搵到你啦";
 
-  var LINES = {
-    welcome: '一齊去搵媽媽啦！',
-    gate: '集齊字母啦，道門打開咗喇，快啲行過去搵媽媽啦！',
-    idle: '前面仲有字母等緊你呀，加油！',
-    mum: '乖仔叻叻。終於見到你啦。',
-    praise: function (ch) { return '係 ' + ch + ' 呀！好叻！'; }
-  };
-
-  var T = window.__mway = { log: [], scene: 'start', version: APP_VERSION, session: 0, lines: LINES };
-  function log(o) { try { T.log.push(Object.assign({ at: Date.now() }, o)); if (T.log.length > 500) T.log.shift(); } catch (e) {} }
-
-  var PHONICS = {
-    A:{phoneme:'/æ/',word:'Apple'},B:{phoneme:'/b/',word:'Ball'},C:{phoneme:'/k/',word:'Cat'},
-    D:{phoneme:'/d/',word:'Dog'},E:{phoneme:'/ɛ/',word:'Egg'},F:{phoneme:'/f/',word:'Fish'},
-    G:{phoneme:'/g/',word:'Goat'},H:{phoneme:'/h/',word:'Hat'},I:{phoneme:'/ɪ/',word:'Igloo'},
-    J:{phoneme:'/dʒ/',word:'Jam'},K:{phoneme:'/k/',word:'Kite'},L:{phoneme:'/l/',word:'Leaf'},
-    M:{phoneme:'/m/',word:'Moon'},N:{phoneme:'/n/',word:'Nest'},O:{phoneme:'/ɒ/',word:'Orange'},
-    P:{phoneme:'/p/',word:'Pig'},Q:{phoneme:'/kw/',word:'Queen'},R:{phoneme:'/r/',word:'Rabbit'},
-    S:{phoneme:'/s/',word:'Sun'},T:{phoneme:'/t/',word:'Tree'},U:{phoneme:'/ʌ/',word:'Umbrella'},
-    V:{phoneme:'/v/',word:'Van'},W:{phoneme:'/w/',word:'Water'},X:{phoneme:'/ks/',word:'Fox'},
-    Y:{phoneme:'/j/',word:'Yellow'},Z:{phoneme:'/z/',word:'Zebra'}
-  };
-  var SESSIONS = [
-    { id:1, scenes:[
-      { zh:'公園小路', en:'Park Walkway', letters:['A','B','C'], theme:'park' },
-      { zh:'花園小橋', en:'Garden Footbridge', letters:['D','E','F'], theme:'bridge' },
-      { zh:'雛菊草地', en:'Daisy Meadow', letters:['G','H','I'], theme:'meadow' }
-    ]},
-    { id:2, scenes:[
-      { zh:'陽光庭院', en:'Sunny Courtyard', letters:['J','K','L'], theme:'court' },
-      { zh:'花瓣小徑', en:'Blossom Path', letters:['M','N','O'], theme:'blossom' },
-      { zh:'市鎮綠地', en:'Town Green', letters:['P','Q','R'], theme:'green' }
-    ]},
-    { id:3, scenes:[
-      { zh:'鄉村小巷', en:'Village Alley', letters:['S','T','U'], theme:'alley' },
-      { zh:'鴨池岸邊', en:'Duck Pond Bank', letters:['V','W','X'], theme:'pond' },
-      { zh:'家門前行人路', en:'Neighborhood Sidewalk', letters:['Y','Z'], theme:'sidewalk' }
-    ]}
+  var SCENES = [
+    { id: 'garden', zh: '室內花園', en: 'Indoor Garden', letters: ['A','B','C'], cueStyle: 'double', theme: 'garden' },
+    { id: 'hall', zh: '室內祠堂', en: 'Ancestral Hall', letters: ['D','E','F'], cueStyle: 'door', theme: 'hall' },
+    { id: 'halloween', zh: '萬聖節遊戲室', en: 'Halloween Playroom', letters: ['G','H','I'], cueStyle: 'door', theme: 'halloween' }
   ];
+  var T = window.__mway = { log: [], scene: 'start', version: APP_VERSION, phase: 'cover', accepting: false, correct: null };
+  function log(o) { try { T.log.push(Object.assign({ at: Date.now() }, o)); if (T.log.length > 400) T.log.shift(); } catch (e) {} }
 
-  // ---------- Web Audio SFX ----------
   var ctx = null, master = null;
   function ensureAudio() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     if (!ctx) {
-      try { ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); }
+      try { ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.95; master.connect(ctx.destination); }
       catch (e) { ctx = null; return false; }
     }
     if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e2) {} }
-    if (ctx && typeof decodeLetterClip === 'function') {
-      for (var li = 0; li < LETTER_CLIPS.length; li++) decodeLetterClip(LETTER_CLIPS[li]);
-    }
-    if (ctx && typeof decodeWrongM4 === 'function') decodeWrongM4();
-    if (ctx && typeof decodeBgm === 'function') decodeBgm();
     return !!ctx;
   }
 
-  // Pre-recorded English letter names reused from 快樂字母 (letter-street) intro clips.
-  // Originally made with Microsoft edge-tts (en-US-AnaNeural; Z is en-GB Maisie "Zed"; A is "ay").
-  var LETTER_CLIPS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-  var letterClipData = {}, letterClipBuf = {}, letterClipState = {}, letterSrc = null;
-  function decodeLetterClip(ch) {
-    if (!ctx || !letterClipData[ch] || letterClipBuf[ch] || letterClipState[ch] === 'decoding' || letterClipState[ch] === 'failed') return;
-    letterClipState[ch] = 'decoding';
-    ctx.decodeAudioData(letterClipData[ch].slice(0), function (b) {
-      letterClipBuf[ch] = b; letterClipState[ch] = 'ready';
-    }, function () { letterClipState[ch] = 'failed'; });
+  var clipData = {}, clipBuf = {}, clipState = {}, clipSrc = null;
+  var CLIP_NAMES = ['A','B','C','D','E','F','G','H','I','mum'];
+  function clipUrl(name) {
+    if (name === 'mum') return './audio/mum-reunion.mp3?v=' + encodeURIComponent(APP_VERSION);
+    return './audio/cue-' + name + '.mp3?v=' + encodeURIComponent(APP_VERSION);
   }
-  function loadLetterClip(ch) {
-    letterClipState[ch] = 'loading';
-    fetch('./audio/letter-' + ch + '.mp3?v=' + encodeURIComponent(APP_VERSION)).then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      return r.arrayBuffer();
-    }).then(function (ab) {
-      letterClipData[ch] = ab; letterClipState[ch] = 'loaded';
-      if (ctx) decodeLetterClip(ch);
-    }).catch(function () { letterClipState[ch] = 'failed'; log({ t: 'letter-clip-fail', letter: ch }); });
+  function decodeClip(name) {
+    if (!ctx || !clipData[name] || clipBuf[name] || clipState[name] === 'decoding' || clipState[name] === 'failed') return;
+    clipState[name] = 'decoding';
+    ctx.decodeAudioData(clipData[name].slice(0), function (b) { clipBuf[name] = b; clipState[name] = 'ready'; }, function () { clipState[name] = 'failed'; });
   }
-  LETTER_CLIPS.forEach(loadLetterClip);
-
-  // Pre-recorded Cantonese 「唔啱」 (edge-tts zh-HK-HiuGaaiNeural) for wrong-door taps.
-  var wrongM4Data = null, wrongM4Buf = null, wrongM4State = '', wrongM4Src = null, wrongM4Duck = false;
-  function decodeWrongM4() {
-    if (!ctx || !wrongM4Data || wrongM4Buf || wrongM4State === 'decoding' || wrongM4State === 'failed') return;
-    wrongM4State = 'decoding';
-    ctx.decodeAudioData(wrongM4Data.slice(0), function (b) {
-      wrongM4Buf = b; wrongM4State = 'ready';
-    }, function () { wrongM4State = 'failed'; });
+  function loadClip(name) {
+    if (clipState[name] === 'loading' || clipState[name] === 'ready' || clipState[name] === 'loaded') return;
+    clipState[name] = 'loading';
+    fetch(clipUrl(name)).then(function (r) { if (!r.ok) throw new Error('bad'); return r.arrayBuffer(); })
+      .then(function (ab) { clipData[name] = ab; clipState[name] = 'loaded'; if (ctx) decodeClip(name); })
+      .catch(function () { clipState[name] = 'failed'; log({ t: 'clip-fail', name: name }); });
   }
-  function loadWrongM4() {
-    wrongM4State = 'loading';
-    fetch('./audio/wrong-m4.mp3?v=' + encodeURIComponent(APP_VERSION)).then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      return r.arrayBuffer();
-    }).then(function (ab) {
-      wrongM4Data = ab; wrongM4State = 'loaded';
-      if (ctx) decodeWrongM4();
-    }).catch(function () { wrongM4State = 'failed'; log({ t: 'wrong-m4-fail' }); });
-  }
-  loadWrongM4();
-
-  // Soft looping park bed under speech / letter clips / SFX.
-  // Starts on the Play gesture (iOS Safari needs a user gesture). Never autoplays on load.
-  var bgmBuf = null, bgmSrc = null, bgmGain = null, bgmWanted = false, bgmDuckDepth = 0, bgmAb = null;
-  var BGM_VOL = 0.15, BGM_DUCK = 0.04;
-  function decodeBgm() {
-    if (!ctx || !bgmAb || bgmBuf) return;
-    try {
-      ctx.decodeAudioData(bgmAb.slice(0), function (b) {
-        bgmBuf = b;
-        if (bgmWanted) startBgm();
-      }, function () { log({ t: 'bgm-decode-fail' }); });
-    } catch (e) { log({ t: 'bgm-decode-throw' }); }
-  }
-  function loadBgm() {
-    fetch('./audio/bgm-soft-park.mp3?v=' + encodeURIComponent(APP_VERSION)).then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      return r.arrayBuffer();
-    }).then(function (ab) {
-      bgmAb = ab;
-      decodeBgm();
-    }).catch(function () { log({ t: 'bgm-load-fail' }); });
-  }
-  loadBgm();
-  function ensureBgmGain() {
-    if (!ensureAudio()) return null;
-    if (!bgmGain) {
-      bgmGain = ctx.createGain();
-      bgmGain.gain.value = BGM_VOL;
-      bgmGain.connect(master);
-    }
-    return bgmGain;
-  }
-  function applyBgmVol() {
-    if (!bgmGain || !ctx) return;
-    var v = document.hidden ? 0 : (bgmDuckDepth > 0 ? BGM_DUCK : BGM_VOL);
-    try {
-      var t = ctx.currentTime;
-      bgmGain.gain.cancelScheduledValues(t);
-      bgmGain.gain.setValueAtTime(bgmGain.gain.value, t);
-      bgmGain.gain.linearRampToValueAtTime(v, t + 0.14);
-    } catch (e) { try { bgmGain.gain.value = v; } catch (e2) {} }
-  }
-  function duckBgm(on) {
-    if (on) bgmDuckDepth += 1; else bgmDuckDepth = Math.max(0, bgmDuckDepth - 1);
-    applyBgmVol();
-  }
-  function startBgm() {
-    bgmWanted = true;
-    if (!ensureAudio()) return;
-    decodeBgm();
-    if (!bgmBuf || !ensureBgmGain()) return;
-    if (bgmSrc) { applyBgmVol(); return; }
-    try {
-      var s = ctx.createBufferSource();
-      s.buffer = bgmBuf;
-      s.loop = true;
-      s.connect(bgmGain);
-      bgmSrc = s;
-      s.onended = function () { if (bgmSrc === s) bgmSrc = null; };
-      s.start(0);
-      applyBgmVol();
-      log({ t: 'bgm-start', dur: bgmBuf.duration });
-    } catch (e) { bgmSrc = null; log({ t: 'bgm-start-fail' }); }
-  }
-  function stopBgm() {
-    bgmWanted = false;
-    try { if (bgmSrc) { bgmSrc.onended = null; bgmSrc.stop(); } } catch (e) {}
-    bgmSrc = null;
-    bgmDuckDepth = 0;
-    if (bgmGain && ctx) {
-      try { bgmGain.gain.cancelScheduledValues(ctx.currentTime); bgmGain.gain.value = 0; } catch (e2) {}
-    }
-  }
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
-    applyBgmVol();
-  });
-
-  function stopLetterClip() {
-    try { if (letterSrc) { letterSrc.onended = null; letterSrc.stop(); } } catch (e) {}
-    letterSrc = null;
-  }
-  function playLetterClip(ch) {
+  function preloadAll() { CLIP_NAMES.forEach(loadClip); }
+  function stopClip() { try { if (clipSrc) { clipSrc.onended = null; clipSrc.stop(); } } catch (e) {} clipSrc = null; }
+  function playClip(name) {
     return new Promise(function (resolve) {
       if (!ensureAudio()) return resolve('noaudio');
-      decodeLetterClip(ch);
+      loadClip(name);
+      if (clipState[name] === 'loaded') decodeClip(name);
+      var finished = false;
+      function done(v) { if (finished) return; finished = true; resolve(v); }
       function go() {
-        if (!letterClipBuf[ch]) { log({ t: 'letter-clip-missing', letter: ch, state: letterClipState[ch] }); return resolve('missing'); }
+        if (!clipBuf[name]) { log({ t: 'clip-missing', name: name, state: clipState[name] }); return done('missing'); }
+        stopClip();
         try {
-          stopLetterClip();
-          duckBgm(true);
-          var s = ctx.createBufferSource();
-          s.buffer = letterClipBuf[ch];
-          s.connect(master);
-          var done = false;
-          var fin = function () {
-            if (done) return; done = true;
-            duckBgm(false);
-            try { s.onended = null; s.stop(); } catch (e2) {}
-            if (letterSrc === s) letterSrc = null;
-            resolve('end');
-          };
-          s.onended = fin;
-          letterSrc = s;
-          s.start(0);
-          log({ t: 'letter-clip', letter: ch, dur: letterClipBuf[ch].duration, via: 'file' });
-          setTimeout(fin, letterClipBuf[ch].duration * 1000 + 400);
-        } catch (e) { duckBgm(false); resolve('throw'); }
+          var s = ctx.createBufferSource(), g = ctx.createGain();
+          g.gain.value = 1; s.buffer = clipBuf[name]; s.connect(g); g.connect(master);
+          s.onended = function () { if (clipSrc === s) clipSrc = null; done('end'); };
+          clipSrc = s; s.start(0);
+          log({ t: 'clip', name: name, dur: clipBuf[name].duration });
+          setTimeout(function () { done('timer'); }, Math.min(12000, (clipBuf[name].duration * 1000 + 500) / SPEED));
+        } catch (e) { done('throw'); }
       }
-      if (letterClipBuf[ch]) return go();
+      if (clipBuf[name]) return go();
       var n = 0, t = setInterval(function () {
         n++;
-        if (letterClipState[ch] === 'loaded') decodeLetterClip(ch);
-        if (letterClipBuf[ch] || letterClipState[ch] === 'failed' || n >= 50) { clearInterval(t); go(); }
+        if (clipBuf[name]) { clearInterval(t); go(); }
+        else if (clipState[name] === 'failed' || n > 50) { clearInterval(t); done('timeout'); }
+        else if (clipState[name] === 'loaded') decodeClip(name);
       }, 50);
     });
   }
-  function stopWrongM4() {
-    try { if (wrongM4Src) { wrongM4Src.onended = null; wrongM4Src.stop(); } } catch (e) {}
-    wrongM4Src = null;
-    if (wrongM4Duck) { wrongM4Duck = false; duckBgm(false); }
-  }
-  /** Loud 「唔啱」 for a wrong door / wrong letter-chip. Does not open the door. Replaces any prior wrong clip. */
-  function playWrongM4() {
-    caption('唔啱', '');
-    announce('唔啱');
-    // Stop letter cue so 唔啱 is clear; do not speak()+cancel (iOS TTS stick). Web Audio path only when ready.
-    try { stopLetterClip(); } catch (e0) {}
-    return new Promise(function (resolve) {
-      if (!ensureAudio()) {
-        // Fallback: Cantonese TTS path (no immediate cancel after speak).
-        speakOnce('唔啱', { volume: 1, rate: 0.95 }).then(function () { resolve('tts'); });
-        return;
-      }
-      decodeWrongM4();
-      function go() {
-        if (!wrongM4Buf) {
-          log({ t: 'wrong-m4-missing', state: wrongM4State });
-          speakOnce('唔啱', { volume: 1, rate: 0.95 }).then(function () { resolve('tts-fallback'); });
-          return;
-        }
-        try {
-          stopWrongM4();
-          duckBgm(true); wrongM4Duck = true;
-          var s = ctx.createBufferSource();
-          var g = ctx.createGain();
-          // Slight boost so 「唔啱」 is clearly louder than door letter cues / BGM.
-          g.gain.value = 1.35;
-          s.buffer = wrongM4Buf;
-          s.connect(g); g.connect(master);
-          var done = false;
-          var fin = function () {
-            if (done) return; done = true;
-            if (wrongM4Duck) { wrongM4Duck = false; duckBgm(false); }
-            try { s.onended = null; s.stop(); } catch (e2) {}
-            if (wrongM4Src === s) wrongM4Src = null;
-            resolve('end');
-          };
-          s.onended = fin;
-          wrongM4Src = s;
-          s.start(0);
-          log({ t: 'wrong-m4', via: 'file', dur: wrongM4Buf.duration });
-          setTimeout(fin, wrongM4Buf.duration * 1000 + 250);
-        } catch (e) {
-          if (wrongM4Duck) { wrongM4Duck = false; duckBgm(false); }
-          speakOnce('唔啱', { volume: 1, rate: 0.95 }).then(function () { resolve('tts-throw'); });
-        }
-      }
-      if (wrongM4Buf) return go();
-      var n = 0, t = setInterval(function () {
-        n++;
-        if (wrongM4State === 'loaded') decodeWrongM4();
-        if (wrongM4Buf || wrongM4State === 'failed' || n >= 40) { clearInterval(t); go(); }
-      }, 40);
-    });
-  }
-  function rejectWrongDoor(d, via) {
-    // Cancel this pointer gesture so a slide onto the correct door cannot open it.
-    state.dragging = false;
-    state._doorRejectGesture = true;
-    log({ t: 'door-wrong', letter: d && d.ch, want: (correctDoor() && correctDoor().ch), via: via || 'door' });
-    state._lastDoorCueAt = Date.now(); // delay letter-cue repeat so 唔啱 is heard
-    Promise.resolve(playWrongM4()).catch(function () {});
-  }
-
   function tone(type, t, dur, freq, a) {
-    if (!ctx || !master) return;
-    var o = ctx.createOscillator(), gn = ctx.createGain();
-    o.type = type; o.frequency.value = freq;
-    gn.gain.setValueAtTime(0.0001, t);
-    gn.gain.exponentialRampToValueAtTime(Math.max(0.001, a || 0.2), t + 0.02);
-    gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(gn); gn.connect(master);
-    o.start(t); o.stop(t + dur + 0.02);
-  }
-  function sfx(kind) {
     if (!ensureAudio()) return;
-    var t = ctx.currentTime;
-    if (kind === 'transition' || kind === 'surprise' || kind === 'celebrate' || kind === 'fanfare') {
-      duckBgm(true);
-      setTimeout(function () { duckBgm(false); }, kind === 'transition' ? 4000 : kind === 'surprise' ? 3200 : 2200);
-    }
-    if (kind === 'chime') [523.25, 659.25, 783.99].forEach(function (f, i) { tone('sine', t + i * 0.07, 0.28, f, 0.25); });
-    else if (kind === 'fanfare') [392, 523.25, 659.25, 784].forEach(function (f, i) { tone('triangle', t + i * 0.09, 0.35, f, 0.25); });
-    else if (kind === 'start') [392, 523.25, 659.25].forEach(function (f, i) { tone('triangle', t + i * 0.08, 0.22, f, 0.2); });
-    else if (kind === 'celebrate') [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone('sine', t + i * 0.1, 0.4, f, 0.28); });
-    else if (kind === 'surprise') {
-      // Happy door-open jingle ~2.8s (Web Audio only — not TTS).
-      var melody = [523.25, 659.25, 783.99, 659.25, 784, 987.77, 880, 1046.5, 1174.7, 1318.5, 1046.5, 1568];
-      melody.forEach(function (f, i) {
-        tone(i % 2 ? 'triangle' : 'sine', t + i * 0.18, 0.32, f, 0.26);
-      });
-      // sustain sparkle
-      [1046.5, 1318.5, 1568].forEach(function (f, i) {
-        tone('sine', t + 2.1 + i * 0.12, 0.45, f, 0.2);
-      });
-    } else if (kind === 'step') {
-      // One soft 咕 footfall (not TTS).
-      tone('triangle', t, 0.1, 170, 0.24);
-      tone('sine', t, 0.08, 88, 0.18);
-    } else if (kind === 'transition') {
-      // Happy ding-ding-dang short music ~3.6s (Web Audio only — not TTS).
-      var ding = [659.25, 783.99, 880, 783.99, 987.77, 880, 1046.5, 880, 1174.7, 1046.5, 1318.5, 1046.5, 1568];
-      ding.forEach(function (f, i) {
-        tone(i % 2 ? 'triangle' : 'sine', t + i * 0.2, 0.36, f, 0.28);
-      });
-      [1046.5, 1318.5, 1568].forEach(function (f, i) {
-        tone('sine', t + 2.6 + i * 0.14, 0.5, f, 0.22);
-      });
-    }
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(a, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
   }
-
-  // ---------- speechSynthesis: zh-HK female + English ----------
-  var synth = window.speechSynthesis || null;
-  var voice = null, enVoice = null, keep = [];
-  var NOVELTY = /(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|kathy|ralph)/i;
-  function normLang(v) { return String(v.lang || '').replace(/_/g, '-').toLowerCase(); }
-  function scoreZh(v) {
-    var l = normLang(v), n = String(v.name || ''), s = 0;
-    if (l === 'zh-hk' || l.indexOf('yue') === 0 || l === 'zh-hant-hk') s = 100;
-    else if (l === 'zh-tw' || l.indexOf('zh-hant') === 0) s = 55;
-    else if (l.indexOf('zh') === 0) s = 30;
-    else return -1;
-    if (/premium/i.test(n)) s += 30; else if (/enhanced|增強|優化/i.test(n)) s += 20;
-    if (/sin-?ji|善怡/i.test(n)) s += 40;
-    if (/hiu-?gaai|曉佳|晓佳/i.test(n)) s += 38;
-    if (/hiu-?maan|曉曼|晓曼/i.test(n)) s += 36;
-    if (/google.*(粵語|粤语|yue|hong\s*kong)|粵語（香港）|粤语（香港）/i.test(n)) s += 34;
-    if (/female|女|woman/i.test(n)) s += 10;
-    if (/male|男|wanlung|雲龍|云龙/i.test(n)) s -= 25;
-    if (v.localService) s += 2;
-    if (NOVELTY.test(n)) s -= 60;
-    return s;
-  }
-  function scoreEn(v) {
-    var l = normLang(v), n = String(v.name || ''), s = 0;
-    if (l.indexOf('en') !== 0) return -1;
-    s = l === 'en-us' ? 100 : l === 'en-gb' ? 95 : 80;
-    if (/premium/i.test(n)) s += 30; else if (/enhanced/i.test(n)) s += 20;
-    if (/samantha|ava|allison|susan|karen|serena|google us english|microsoft (aria|jenny|ana)/i.test(n)) s += 10;
-    if (v.localService) s += 2;
-    if (NOVELTY.test(n)) s -= 60;
-    return s;
-  }
-  function pickVoices() {
-    if (!synth) return;
-    var vs = []; try { vs = synth.getVoices() || []; } catch (e) {}
-    if (!vs.length) return;
-    var best = null, bs = -1, bestEn = null, be = -1;
-    vs.forEach(function (v) {
-      var s = scoreZh(v); if (s > bs) { bs = s; best = v; }
-      var e = scoreEn(v); if (e > be) { be = e; bestEn = v; }
+  function playHappyJingle() {
+    if (!ensureAudio()) return;
+    var t = ctx.currentTime + 0.02;
+    [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1174.66, 1318.5].forEach(function (f, i) {
+      tone('triangle', t + i * 0.18, 0.32, f, 0.22);
+      tone('sine', t + i * 0.18 + 0.02, 0.28, f * 2, 0.08);
     });
-    if (best) voice = best;
-    if (bestEn) enVoice = bestEn;
-    T.voice = voice ? { name: voice.name, lang: voice.lang, score: bs } : null;
-    T.enVoice = enVoice ? { name: enVoice.name, lang: enVoice.lang } : null;
+    [1046.5, 1318.5, 1568, 2093].forEach(function (f, i) { tone('sine', t + 1.55 + i * 0.12, 0.4, f, 0.18); });
+    log({ t: 'jingle' });
   }
-  if (synth) {
-    pickVoices();
-    try { synth.addEventListener('voiceschanged', pickVoices); }
-    catch (e) { synth.onvoiceschanged = pickVoices; }
-  }
-
-  /**
-   * Silence fix (do NOT speak()+immediate cancel — that stuck iOS speechSynthesis after v1.1).
-   * Warm with near-silent utterance that is allowed to finish; resume AudioContext on gesture.
-   */
+  /* iOS unlock: never speak()+immediate cancel. Warm silent utterance may finish. Cues are pre-recorded MP3. */
+  var synth = window.speechSynthesis || null;
   function unlockAudioAll() {
-    ensureAudio();
+    ensureAudio(); preloadAll();
     if (!synth) return;
     try {
-      pickVoices();
       if (synth.paused) synth.resume();
       var u = new SpeechSynthesisUtterance(' ');
-      u.volume = 0.01; u.rate = 1;
-      u.lang = voice ? voice.lang.replace(/_/g, '-') : 'zh-HK';
-      if (voice) u.voice = voice;
+      u.volume = 0.01; u.rate = 1; u.lang = 'zh-HK';
       synth.speak(u);
     } catch (e) {}
   }
-
   var live = document.getElementById('live');
   function announce(text) { live.textContent = ''; setTimeout(function () { live.textContent = text; }, 40); }
   function caption(zh, en) {
@@ -560,808 +198,277 @@
     el.innerHTML = zh + (en ? '<span class="en" lang="en">' + en + '</span>' : '');
     el.classList.add('show');
   }
-  function stopVoice() { try { if (synth) synth.cancel(); } catch (e) {} keep.length = 0; stopLetterClip(); try { stopWrongM4(); } catch (e2) {} }
-
-  function speakOnce(text, opts) {
-    opts = opts || {};
-    return new Promise(function (resolve) {
-      announce(opts.show || text);
-      duckBgm(true);
-      if (!synth) {
-        // TTS missing: still make sound so never captions-only silence
-        try { sfx('chime'); } catch (e0) {}
-        setTimeout(function () { duckBgm(false); resolve(); }, 900 / SPEED);
-        return;
-      }
-      pickVoices();
-      try { if (synth.paused) synth.resume(); } catch (e1) {}
-      // iOS often swallows a bare single Latin letter; allow a spoken form that still means only that letter.
-      var spoken = text;
-      if (opts.lang === 'en' && opts.letterCue) {
-        spoken = String(text || '').replace(/\.+$/, '') + '.';
-      }
-      var u = new SpeechSynthesisUtterance(spoken), done = false, timer, startedAt = Date.now();
-      if (opts.lang === 'en') {
-        // Prefer a real English voice; if none, still force en-US and never attach a Cantonese voice.
-        u.lang = enVoice ? enVoice.lang.replace(/_/g, '-') : 'en-US';
-        if (enVoice) u.voice = enVoice;
-        u.rate = opts.rate != null ? opts.rate : (opts.letterCue ? 0.72 : 0.88);
-        u.pitch = opts.pitch != null ? opts.pitch : 1.05;
-      } else {
-        u.lang = voice ? voice.lang.replace(/_/g, '-') : 'zh-HK';
-        if (voice) u.voice = voice;
-        u.rate = opts.rate || 0.92; u.pitch = opts.pitch || 1.08;
-      }
-      u.volume = opts.volume != null ? opts.volume : 1;
-      function fin() {
-        if (done) return; done = true; clearTimeout(timer);
-        duckBgm(false);
-        var i = keep.indexOf(u); if (i >= 0) keep.splice(i, 1);
-        resolve('end');
-      }
-      u.onstart = function () { startedAt = Date.now(); log({ t: 'speak-start', text: spoken, lang: opts.lang || 'zh' }); };
-      u.onend = fin; u.onerror = fin;
-      // Letter cues need a longer floor so a silent iOS onend does not instantly unlock the 6s repeat.
-      var floor = opts.letterCue ? 1200 : (2200 + 400 * String(spoken).length);
-      timer = setTimeout(fin, Math.min(14000, floor) / SPEED);
-      keep.push(u);
-      try { synth.speak(u); log({ t: 'speak', text: spoken, show: opts.show || text, lang: opts.lang || 'zh', voice: (opts.lang === 'en' ? (enVoice && enVoice.name) : (voice && voice.name)), letterCue: !!opts.letterCue }); }
-      catch (e) { fin(); }
-    });
-  }
-
   var gen = 0, CANCEL = { cancelled: true };
   function check(g) { if (g !== gen) throw CANCEL; }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms / SPEED); }); }
-  function untilVisible(ms) {
-    return new Promise(function (r) {
-      if (!document.hidden) return r();
-      var done = false;
-      var fin = function () { if (done) return; done = true; document.removeEventListener('visibilitychange', f); clearTimeout(tm); r(); };
-      var f = function () { if (!document.hidden) fin(); };
-      document.addEventListener('visibilitychange', f);
-      var tm = setTimeout(fin, ms == null ? 1000 : ms);
+  var startEl = document.getElementById('start');
+  var gameEl = document.getElementById('game');
+  var playBtn = document.getElementById('playBtn');
+  var cv = document.getElementById('cv');
+  var c2 = cv.getContext('2d');
+  function showStart() {
+    T.scene = 'start'; T.phase = 'cover';
+    gameEl.hidden = true; startEl.hidden = false;
+    caption(''); stopClip();
+    announce(TITLE_ZH + '，主頁');
+    try { playBtn.focus(); } catch (e) {}
+  }
+  function showGame() { startEl.hidden = true; gameEl.hidden = false; T.scene = 'play'; }
+  (function drawTitle() {
+    var tcv = document.getElementById('titleArt'), t = tcv.getContext('2d');
+    t.clearRect(0,0,640,200);
+    t.fillStyle = '#8BC46A'; t.beginPath(); t.moveTo(0,160); t.quadraticCurveTo(160,110,320,150); t.quadraticCurveTo(480,190,640,130); t.lineTo(640,200); t.lineTo(0,200); t.fill();
+    t.fillStyle = '#ffcc99'; t.beginPath(); t.arc(220,110,28,0,Math.PI*2); t.fill();
+    t.fillStyle = '#4fc3f7'; t.fillRect(200,138,40,46);
+    t.fillStyle = '#f8bbd0'; t.beginPath(); t.arc(400,95,34,0,Math.PI*2); t.fill();
+    t.fillStyle = '#ce93d8'; t.fillRect(372,128,56,52);
+    t.fillStyle = '#ef5350';
+    [[300,70],[340,55],[280,50]].forEach(function (p) {
+      t.beginPath(); t.arc(p[0]-6,p[1],7,0,Math.PI*2); t.arc(p[0]+6,p[1],7,0,Math.PI*2); t.moveTo(p[0]-12,p[1]+2); t.lineTo(p[0],p[1]+18); t.lineTo(p[0]+12,p[1]+2); t.fill();
     });
+  })();
+  var state = { sceneIdx: 0, correct: 'A', doorOpen: false, anim: null, kidX: 180, kidY: 520, accepting: false, reunion: false };
+  function cueText(letter, style) { return style === 'double' ? (letter + ' ' + letter) : (letter + ' 門'); }
+  function doorHitboxes() {
+    var wallY = 210, doorW = 150, doorH = 260, gap = 40;
+    var total = doorW * 3 + gap * 2, x0 = (1280 - total) / 2;
+    return [0,1,2].map(function (i) { return { x: x0 + i * (doorW + gap), y: wallY, w: doorW, h: doorH }; });
   }
-  async function wait(ms, g) { await sleep(ms); check(g); await untilVisible(1000); check(g); }
-  async function say(text, g, opts) {
-    opts = opts || {};
-    await untilVisible(1000); check(g);
-    caption(opts.captionZh != null ? opts.captionZh : text, opts.captionEn || '');
-    log({ t: 'say', text: text, lang: opts.lang || 'zh' });
-    await speakOnce(text, opts);
-    check(g);
+  function pickCorrect(letters) { return letters[Math.floor(Math.random() * letters.length)]; }
+  function roundRect(x,y,w,h,r) {
+    var rr = Math.min(r, w/2, h/2);
+    c2.beginPath(); c2.moveTo(x+rr,y); c2.arcTo(x+w,y,x+w,y+h,rr); c2.arcTo(x+w,y+h,x,y+h,rr);
+    c2.arcTo(x,y+h,x,y,rr); c2.arcTo(x,y,x+w,y,rr); c2.closePath();
+  }
+  function drawKid(x, y, scale) {
+    scale = scale || 1; c2.save(); c2.translate(x, y); c2.scale(scale, scale);
+    c2.fillStyle = '#4fc3f7'; roundRect(-22, -10, 44, 54, 14); c2.fill();
+    c2.fillStyle = '#ffcc99'; c2.beginPath(); c2.arc(0, -36, 26, 0, Math.PI*2); c2.fill();
+    c2.fillStyle = '#5d4037'; c2.beginPath(); c2.arc(0, -44, 20, Math.PI, 0); c2.fill();
+    c2.fillStyle = '#333'; c2.beginPath(); c2.arc(-8, -38, 3, 0, Math.PI*2); c2.arc(8, -38, 3, 0, Math.PI*2); c2.fill();
+    c2.strokeStyle = '#c62828'; c2.lineWidth = 2; c2.beginPath(); c2.arc(0, -30, 8, 0.15*Math.PI, 0.85*Math.PI); c2.stroke();
+    c2.fillStyle = '#1565c0'; roundRect(-18, 40, 14, 22, 6); c2.fill(); roundRect(4, 40, 14, 22, 6); c2.fill();
+    c2.restore();
+  }
+  function drawMum(x, y) {
+    c2.save(); c2.translate(x, y);
+    c2.fillStyle = '#90caf9'; roundRect(70, 10, 110, 50, 12); c2.fill();
+    c2.fillStyle = '#333'; c2.beginPath(); c2.arc(90, 70, 14, 0, Math.PI*2); c2.arc(160, 70, 14, 0, Math.PI*2); c2.fill();
+    c2.fillStyle = '#ffcc99'; c2.beginPath(); c2.arc(120, 20, 14, 0, Math.PI*2); c2.fill();
+    c2.fillStyle = '#ce93d8'; roundRect(-30, -20, 60, 90, 18); c2.fill();
+    c2.strokeStyle = '#ffcc99'; c2.lineWidth = 14; c2.lineCap = 'round';
+    c2.beginPath(); c2.moveTo(-20, 10); c2.lineTo(-70, -20); c2.moveTo(20, 10); c2.lineTo(70, -20); c2.stroke();
+    c2.fillStyle = '#ffcc99'; c2.beginPath(); c2.arc(0, -48, 30, 0, Math.PI*2); c2.fill();
+    c2.fillStyle = '#6a1b9a'; c2.beginPath(); c2.arc(0, -58, 24, Math.PI, 0); c2.fill();
+    c2.fillStyle = '#333'; c2.beginPath(); c2.arc(-10, -50, 3.5, 0, Math.PI*2); c2.arc(10, -50, 3.5, 0, Math.PI*2); c2.fill();
+    c2.strokeStyle = '#c62828'; c2.lineWidth = 2.5; c2.beginPath(); c2.arc(0, -40, 10, 0.1*Math.PI, 0.9*Math.PI); c2.stroke();
+    c2.restore();
+  }
+  function drawDoor(box, letter, openAmt) {
+    openAmt = openAmt || 0;
+    var x = box.x, y = box.y, w = box.w, h = box.h;
+    c2.fillStyle = '#5d4037'; roundRect(x - 8, y - 8, w + 16, h + 16, 10); c2.fill();
+    c2.save(); c2.translate(x, y); c2.scale(Math.max(0.08, Math.cos(openAmt * 1.15)), 1);
+    c2.fillStyle = '#a1887f'; roundRect(0, 0, w, h, 8); c2.fill();
+    c2.fillStyle = '#ffe082'; roundRect(18, 28, w - 36, 70, 8); c2.fill();
+    c2.fillStyle = '#3e2723'; c2.font = 'bold 64px -apple-system, BlinkMacSystemFont, sans-serif';
+    c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(letter, w / 2, 62);
+    c2.fillStyle = '#ffd54f'; c2.beginPath(); c2.arc(w - 22, h * 0.55, 10, 0, Math.PI*2); c2.fill();
+    c2.restore();
   }
 
-  function setScene(name) { T.scene = name; log({ t: 'scene', name: name }); updateRotate(); }
-  function show(id) {
-    ['start', 'game', 'ending'].forEach(function (s) { document.getElementById(s).hidden = s !== id; });
-    updateRotate();
-  }
-  function updateRotate() {
-    document.body.classList.toggle('show-rotate', matchMedia('(orientation: portrait)').matches);
-  }
-  try { matchMedia('(orientation: portrait)').addEventListener('change', updateRotate); } catch (e) {}
-
-  // Per-device letter-group resume (same browser/origin only). Value = next group index 0..8 (ABC..YZ).
-  var PROGRESS_KEY = 'mummy-where-are-you:v2:nextGroup';
-  var GROUP_COUNT = 9; // 3 sessions × 3 scenes: ABC DEF GHI | JKL MNO PQR | STU VWX YZ
-  function groupIndexFromSessionScene(sess, scene) {
-    return (sess | 0) * 3 + (scene | 0);
-  }
-  function sessionSceneFromGroup(g) {
-    var n = ((g % GROUP_COUNT) + GROUP_COUNT) % GROUP_COUNT;
-    return { session: Math.floor(n / 3), scene: n % 3 };
-  }
-  function loadNextGroup() {
-    try {
-      var raw = localStorage.getItem(PROGRESS_KEY);
-      if (raw == null || raw === '') return 0;
-      var n = parseInt(raw, 10);
-      if (!isFinite(n) || n < 0 || n >= GROUP_COUNT) return 0;
-      return n;
-    } catch (e) {
-      return 0;
-    }
-  }
-  /** After a group is fully completed (correct door + run + transition), save the NEXT group. YZ wraps to ABC. */
-  function saveNextGroupAfterCompleted(completedGroupIndex) {
-    var next = (completedGroupIndex + 1) % GROUP_COUNT;
-    try { localStorage.setItem(PROGRESS_KEY, String(next)); } catch (e) {}
-    log({ t: 'progress-save', completed: completedGroupIndex, next: next, key: PROGRESS_KEY });
-    return next;
-  }
-
-  var sessionIdx = 0;
-  try {
-    var saved = localStorage.getItem('mway-session');
-    if (saved != null) sessionIdx = Math.max(0, Math.min(2, parseInt(saved, 10) || 0));
-  } catch (e) {}
-  // Prefer resume group for the parent-panel highlight on load (Play uses progress, not this alone).
-  try {
-    var resumeAt = sessionSceneFromGroup(loadNextGroup());
-    sessionIdx = resumeAt.session;
-  } catch (e2) {}
-  T.session = sessionIdx;
-  function setSession(i, persist) {
-    sessionIdx = Math.max(0, Math.min(2, i));
-    T.session = sessionIdx;
-    if (persist !== false) { try { localStorage.setItem('mway-session', String(sessionIdx)); } catch (e) {} }
-    document.querySelectorAll('.parent-panel button').forEach(function (b) {
-      b.setAttribute('aria-pressed', Number(b.getAttribute('data-session')) === sessionIdx ? 'true' : 'false');
+  function drawGardenBg() {
+    var g = c2.createLinearGradient(0,0,0,720);
+    g.addColorStop(0, '#b3e5fc'); g.addColorStop(0.45, '#e8f5e9'); g.addColorStop(1, '#a5d6a7');
+    c2.fillStyle = g; c2.fillRect(0,0,1280,720);
+    c2.fillStyle = '#2e7d32';
+    [[40,400,200,40],[40,400,40,200],[240,480,180,40],[500,360,40,220],[700,420,260,40],[900,300,40,240],[1100,480,140,40]].forEach(function (r) {
+      roundRect(r[0], r[1], r[2], r[3], 12); c2.fill();
     });
-  }
-  setSession(sessionIdx, false);
-  document.querySelectorAll('.parent-panel button').forEach(function (b) {
-    // Parent picker still selects a session for display; it does NOT clear group progress.
-    // Play always resumes from PROGRESS_KEY (next group), not from scene 0 of this pick.
-    b.addEventListener('click', function () { setSession(Number(b.getAttribute('data-session')), true); });
-  });
-
-  // ---------- path helpers ----------
-  function buildPath(theme) {
-    var pts;
-    if (theme === 'bridge') pts = [[80,520],[220,500],[340,420],[460,340],[580,300],[720,320],[860,380],[1000,420],[1160,400]];
-    else if (theme === 'meadow') pts = [[70,480],[200,420],[340,460],[480,380],[620,420],[760,340],[900,380],[1040,300],[1180,340]];
-    else if (theme === 'court') pts = [[90,560],[240,520],[360,440],[480,480],[620,400],[760,360],[900,400],[1040,340],[1180,360]];
-    else if (theme === 'blossom') pts = [[80,500],[200,440],[340,480],[480,360],[640,400],[780,320],[920,360],[1060,280],[1180,320]];
-    else if (theme === 'green') pts = [[70,540],[220,500],[360,420],[500,460],[640,380],[780,420],[920,340],[1060,380],[1180,300]];
-    else if (theme === 'alley') pts = [[80,560],[200,520],[320,560],[460,480],[600,520],[740,440],[880,480],[1020,400],[1180,420]];
-    else if (theme === 'pond') pts = [[70,500],[210,460],[350,520],[490,440],[630,480],[770,400],[910,440],[1050,360],[1180,380]];
-    else if (theme === 'sidewalk') pts = [[80,520],[260,500],[440,480],[620,460],[800,440],[980,420],[1180,400]];
-    else pts = [[80,540],[220,500],[360,540],[500,460],[640,500],[780,420],[920,460],[1060,380],[1180,400]];
-    return pts.map(function (p) { return { x: p[0], y: p[1] }; });
-  }
-  function pathLen(pts) {
-    var L = [0], total = 0;
-    for (var i = 1; i < pts.length; i++) {
-      var dx = pts[i].x - pts[i-1].x, dy = pts[i].y - pts[i-1].y;
-      total += Math.sqrt(dx*dx + dy*dy); L.push(total);
-    }
-    return { lens: L, total: total };
-  }
-  function pointAt(pts, lens, dist) {
-    if (dist <= 0) return { x: pts[0].x, y: pts[0].y };
-    if (dist >= lens.total) { var last = pts.length - 1; return { x: pts[last].x, y: pts[last].y }; }
-    var i = 1; while (i < lens.lens.length && lens.lens[i] < dist) i++;
-    var a = pts[i-1], b = pts[i], seg = lens.lens[i] - lens.lens[i-1] || 1, t = (dist - lens.lens[i-1]) / seg;
-    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-  }
-  function nearestOnPath(pts, lens, x, y) {
-    var bestD = 1e15, bestDist = 0, samples = 80;
-    for (var s = 0; s <= samples; s++) {
-      var d = lens.total * (s / samples), p = pointAt(pts, lens, d);
-      var dd = (p.x-x)*(p.x-x)+(p.y-y)*(p.y-y);
-      if (dd < bestD) { bestD = dd; bestDist = d; }
-    }
-    var step = lens.total / samples;
-    for (var k = 0; k < 8; k++) {
-      step *= 0.5;
-      for (var sign = -1; sign <= 1; sign += 2) {
-        var nd = Math.max(0, Math.min(lens.total, bestDist + sign * step));
-        var p2 = pointAt(pts, lens, nd);
-        var dd2 = (p2.x-x)*(p2.x-x)+(p2.y-y)*(p2.y-y);
-        if (dd2 < bestD) { bestD = dd2; bestDist = nd; }
-      }
-    }
-    return bestDist;
-  }
-
-  // ---------- draw ----------
-  var cv = document.getElementById('cv'), g2 = cv.getContext('2d');
-  var titleArt = document.getElementById('titleArt'), titleCtx = titleArt.getContext('2d');
-  var endingCanvas = document.getElementById('endingCanvas'), endCtx = endingCanvas.getContext('2d');
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
-  }
-  function drawSky(ctx, w, h) {
-    var grd = ctx.createLinearGradient(0,0,0,h); grd.addColorStop(0,'#87CEEB'); grd.addColorStop(1,'#D6F0FA');
-    ctx.fillStyle = grd; ctx.fillRect(0,0,w,h);
-    ctx.beginPath(); ctx.arc(w*0.86,h*0.14,40,0,Math.PI*2); ctx.fillStyle='#FFE066'; ctx.fill();
-  }
-  function drawGround(ctx, w, h, theme) {
-    ctx.fillStyle = theme==='alley' ? '#C9B8A0' : '#8BC46A'; ctx.fillRect(0, h*0.58, w, h*0.42);
-    for (var t = 0; t < 5; t++) {
-      var tx = 90 + t*240, ty = h*0.55;
-      ctx.fillStyle='#5FA85A'; ctx.beginPath(); ctx.arc(tx,ty,34,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle='#8B5A2B'; ctx.fillRect(tx-6,ty+16,12,30);
-    }
-    if (theme==='pond') { ctx.fillStyle='#5BB8D8'; roundRect(ctx,w*0.35,h*0.68,w*0.4,h*0.18,40); ctx.fill(); }
-  }
-  function drawPath(ctx, pts) {
-    ctx.lineJoin='round'; ctx.lineCap='round';
-    ctx.strokeStyle='#00000022'; ctx.lineWidth=78; ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y+6);
-    for (var i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y+6); ctx.stroke();
-    ctx.strokeStyle='#F0D7A0'; ctx.lineWidth=70; ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-    for (i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
-  }
-  function drawDoor(ctx, door, highlight) {
-    var x = door.x, y = door.y, w = door.w, h = door.h;
-    ctx.save();
-    if (door.open) {
-      ctx.fillStyle = '#2db36a88';
-      roundRect(ctx, x - w / 2, y - h, w, h, 12); ctx.fill();
-      ctx.fillStyle = '#FFE066';
-      ctx.font = 'bold 36px -apple-system, Arial, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(door.ch, x, y - h / 2);
-    } else {
-      ctx.fillStyle = highlight ? '#E8A060' : '#C48A4A';
-      roundRect(ctx, x - w / 2, y - h, w, h, 14); ctx.fill();
-      ctx.strokeStyle = highlight ? '#FFB347' : '#8B5A2B';
-      ctx.lineWidth = highlight ? 8 : 5; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y - h * 0.55, 28, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff'; ctx.fill();
-      ctx.strokeStyle = '#E0561B'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.fillStyle = '#E0561B';
-      ctx.font = 'bold 30px -apple-system, Arial, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(door.ch, x, y - h * 0.55 + 1);
-      ctx.beginPath(); ctx.arc(x + w * 0.28, y - h * 0.35, 7, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFE066'; ctx.fill();
-      if (highlight) {
-        ctx.strokeStyle = 'rgba(255,179,71,0.7)';
-        ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.arc(x, y - h / 2, Math.max(w, h) * 0.55, 0, Math.PI * 2); ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-  function drawDoors(ctx, doors, highlightCorrect) {
-    if (!doors || !doors.length) return;
-    for (var i = 0; i < doors.length; i++) {
-      var d = doors[i];
-      drawDoor(ctx, d, !!(highlightCorrect && d.correct && !d.open));
-    }
-  }
-  function drawToddler(ctx, x, y, facing) {
-    ctx.save(); ctx.translate(x,y); if (facing<0) ctx.scale(-1,1);
-    ctx.fillStyle='#00000022'; ctx.beginPath(); ctx.ellipse(0,28,22,8,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='#6CC4FF'; roundRect(ctx,-18,-8,36,36,12); ctx.fill();
-    ctx.beginPath(); ctx.arc(0,-28,18,0,Math.PI*2); ctx.fillStyle='#F5C6A0'; ctx.fill();
-    ctx.fillStyle='#3b2f2a'; ctx.beginPath(); ctx.arc(-6,-30,2.5,0,Math.PI*2); ctx.arc(6,-30,2.5,0,Math.PI*2); ctx.fill();
-    ctx.restore();
-  }
-  function drawMum(ctx, x, y, armsOpen) {
-    ctx.save(); ctx.translate(x,y);
-    ctx.fillStyle='#FF8FAB'; ctx.beginPath(); ctx.moveTo(-28,10); ctx.lineTo(28,10); ctx.lineTo(34,50); ctx.lineTo(-34,50); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.arc(0,-18,22,0,Math.PI*2); ctx.fillStyle='#F5C6A0'; ctx.fill();
-    ctx.fillStyle='#3b2f2a'; ctx.beginPath(); ctx.arc(-8,-20,3,0,Math.PI*2); ctx.arc(8,-20,3,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle='#F5C6A0'; ctx.lineWidth=7; ctx.lineCap='round';
-    if (armsOpen) { ctx.beginPath(); ctx.moveTo(-20,12); ctx.lineTo(-48,-6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(20,12); ctx.lineTo(48,-6); ctx.stroke(); }
-    ctx.restore();
-  }
-  function drawStroller(ctx, x, y) {
-    ctx.save(); ctx.translate(x,y);
-    ctx.fillStyle='#6CC4FF'; roundRect(ctx,-28,-24,56,34,12); ctx.fill();
-    ctx.fillStyle='#3b2f2a'; ctx.beginPath(); ctx.arc(-18,18,10,0,Math.PI*2); ctx.arc(18,18,10,0,Math.PI*2); ctx.fill();
-    ctx.restore();
-  }
-  function drawLetter(ctx, x, y, ch, t, got) {
-    if (got) return;
-    var bob = Math.sin(t*0.004 + ch.charCodeAt(0))*8;
-    ctx.save(); ctx.translate(x, y+bob);
-    ctx.beginPath(); ctx.arc(0,0,32,0,Math.PI*2); ctx.fillStyle='rgba(255,179,71,0.35)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(0,0,26,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
-    ctx.strokeStyle='#FFB347'; ctx.lineWidth=5; ctx.stroke();
-    ctx.fillStyle='#E0561B'; ctx.font='bold 26px -apple-system, Arial, sans-serif';
-    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(ch,0,1);
-    ctx.restore();
-  }
-  function drawFirefly(ctx, from, to, t) {
-    var u = (t/900)%1;
-    var x = from.x+(to.x-from.x)*u, y = from.y+(to.y-from.y)*u - Math.sin(u*Math.PI)*30;
-    ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2); ctx.fillStyle='rgba(255,240,120,0.85)'; ctx.fill();
-    for (var i=1;i<5;i++) {
-      var uu=Math.max(0,u-i*0.08);
-      ctx.globalAlpha=0.3; ctx.beginPath();
-      ctx.ellipse(from.x+(to.x-from.x)*uu, from.y+(to.y-from.y)*uu+12, 5,3,0,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
-    }
-    ctx.globalAlpha=1;
-  }
-  function drawTitleArt() {
-    var ctx=titleCtx,w=titleArt.width,h=titleArt.height;
-    ctx.clearRect(0,0,w,h); ctx.fillStyle='#A8D98A'; ctx.fillRect(0,h*0.72,w,h*0.28);
-    drawMum(ctx,w*0.62,h*0.48,true); drawToddler(ctx,w*0.38,h*0.55,1); drawStroller(ctx,w*0.78,h*0.62);
-    ['A', 'B', 'C'].forEach(function (ch, i) {
-      drawDoor(ctx, { x: 70 + i * 70, y: h * 0.7, w: 48, h: 70, ch: ch, open: false }, false);
+    [[120,560],[300,600],[980,560],[1120,600],[640,580]].forEach(function (p, i) {
+      c2.fillStyle = ['#ef5350','#ab47bc','#ffca28','#42a5f5','#ec407a'][i];
+      c2.beginPath(); c2.arc(p[0], p[1], 14, 0, Math.PI*2); c2.fill();
+      c2.fillStyle = '#fff59d'; c2.beginPath(); c2.arc(p[0], p[1], 5, 0, Math.PI*2); c2.fill();
     });
+    c2.fillStyle = '#c8e6c9'; c2.fillRect(0, 160, 1280, 340);
+    c2.fillStyle = '#81c784'; c2.fillRect(0, 160, 1280, 24);
   }
-  drawTitleArt();
-
-  var state = {
-    session:0, scene:0, pts:[], lens:null, progress:0, target:0,
-    letters:[], doors:[], correctLetter:null, gateOpen:false, particles:[], lastInput:0, hintShown:false,
-    pickup:null, facing:1, dragging:false, raf:0, _collectLock:false, _sceneDone:false,
-    _doorRejectGesture:false
-  };
-  T.state = state;
-
-  function layoutLetters(sceneDef) {
-    return sceneDef.letters.map(function (ch, i) {
-      var frac = (i+1)/(sceneDef.letters.length+1);
-      var dist = state.lens.total * frac;
-      var p = pointAt(state.pts, state.lens, dist);
-      return { ch: ch, dist: dist, x: p.x, y: p.y - 40, got: false };
+  function drawHallBg() {
+    var g = c2.createLinearGradient(0,0,0,720);
+    g.addColorStop(0, '#efebe9'); g.addColorStop(0.5, '#d7ccc8'); g.addColorStop(1, '#a1887f');
+    c2.fillStyle = g; c2.fillRect(0,0,1280,720);
+    c2.fillStyle = '#6d4c41';
+    [80, 320, 960, 1180].forEach(function (x) { c2.fillRect(x, 80, 36, 520); });
+    c2.fillStyle = '#8d6e63'; roundRect(480, 520, 320, 60, 8); c2.fill();
+    c2.fillStyle = '#ff7043'; roundRect(600, 470, 40, 50, 4); c2.fill();
+    c2.fillStyle = '#4fc3f7'; roundRect(160, 560, 280, 100, 40); c2.fill();
+    c2.fillStyle = '#29b6f6'; roundRect(820, 560, 260, 90, 40); c2.fill();
+    [[200,600],[280,620],[900,595],[980,615]].forEach(function (p, i) {
+      c2.fillStyle = i % 2 ? '#ff7043' : '#ffca28';
+      c2.beginPath(); c2.ellipse(p[0], p[1], 22, 10, 0, 0, Math.PI*2); c2.fill();
+      c2.beginPath(); c2.moveTo(p[0]+22, p[1]); c2.lineTo(p[0]+34, p[1]-8); c2.lineTo(p[0]+34, p[1]+8); c2.fill();
     });
+    c2.strokeStyle = '#bcaaa4'; c2.lineWidth = 18; c2.lineCap = 'round';
+    c2.beginPath(); c2.moveTo(200, 500); c2.quadraticCurveTo(640, 450, 1080, 500); c2.stroke();
+    c2.fillStyle = '#d7ccc8'; c2.fillRect(0, 150, 1280, 330);
+    c2.fillStyle = '#8d6e63'; c2.fillRect(0, 150, 1280, 20);
   }
-  /** Pick the hidden correct letter from this scene's group only (never a decoy; not always index 0). */
-  function pickCorrectLetter(sc) {
-    var pool = sc.letters.slice();
-    if (!pool.length) return null;
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-  /** Three door letters: the group's letters (+ one non-correct decoy if the group has only two), then shuffled. */
-  function doorLettersForScene(sc) {
-    var letters = sc.letters.slice();
-    // Prefer decoys not in this group; avoid X (already in VWX) so YZ does not reuse it.
-    var decoys = ['Q', 'K', 'P', 'F', 'J', 'H', 'M', 'R', 'X'];
-    var di = 0;
-    while (letters.length < 3 && di < decoys.length) {
-      if (letters.indexOf(decoys[di]) < 0) letters.push(decoys[di]);
-      di++;
-    }
-    letters = letters.slice(0, 3);
-    // Fisher-Yates: correct letter must not always sit leftmost
-    for (var i = letters.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var tmp = letters[i];
-      letters[i] = letters[j];
-      letters[j] = tmp;
-    }
-    return letters;
-  }
-  function layoutDoors(sc) {
-    var letters = doorLettersForScene(sc);
-    var correct = state.correctLetter;
-    var end = state.pts[state.pts.length - 1];
-    var gap = 150;
-    var w = 130;
-    var h = 200;
-    var startX = Math.max(w / 2 + 16, Math.min(end.x - gap, cv.width - w / 2 - 16 - 2 * gap));
-    var y = Math.min(end.y + 8, cv.height - 8);
-    return letters.map(function (ch, i) {
-      return { ch: ch, x: startX + i * gap, y: y, w: w, h: h, open: false, correct: ch === correct };
+  function drawHalloweenBg() {
+    var g = c2.createLinearGradient(0,0,0,720);
+    g.addColorStop(0, '#311b92'); g.addColorStop(0.4, '#4527a0'); g.addColorStop(1, '#1a237e');
+    c2.fillStyle = g; c2.fillRect(0,0,1280,720);
+    c2.fillStyle = '#37474f'; c2.fillRect(0, 520, 1280, 200);
+    c2.fillStyle = '#212121';
+    [[180,80],[400,50],[900,70],[1100,100]].forEach(function (p) {
+      c2.beginPath(); c2.moveTo(p[0], p[1]); c2.quadraticCurveTo(p[0]-20, p[1]-20, p[0]-40, p[1]); c2.quadraticCurveTo(p[0]-20, p[1]+8, p[0], p[1]);
+      c2.quadraticCurveTo(p[0]+20, p[1]+8, p[0]+40, p[1]); c2.quadraticCurveTo(p[0]+20, p[1]-20, p[0], p[1]); c2.fill();
     });
-  }
-  function correctDoor() {
-    if (!state.doors) return null;
-    for (var i = 0; i < state.doors.length; i++) if (state.doors[i].correct) return state.doors[i];
-    return null;
-  }
-  function doorsChoiceActive() {
-    var d = correctDoor();
-    return allGot() && !!d && !d.open;
-  }
-  function updateLetterRow() {
-    var row = document.getElementById('letterRow'); row.innerHTML='';
-    state.letters.forEach(function (L) {
-      var s=document.createElement('span'); s.className='chip'+(L.got?' got':''); s.textContent=L.ch;
-      s.setAttribute('data-door', L.ch);
-      row.appendChild(s);
+    c2.fillStyle = '#fb8c00'; c2.beginPath(); c2.ellipse(160, 600, 40, 32, 0, 0, Math.PI*2); c2.fill();
+    c2.fillStyle = '#2e7d32'; c2.fillRect(152, 560, 16, 18);
+    c2.fillStyle = '#212121'; c2.beginPath(); c2.moveTo(140,585); c2.lineTo(150,600); c2.lineTo(130,600); c2.fill();
+    c2.beginPath(); c2.moveTo(180,585); c2.lineTo(190,600); c2.lineTo(170,600); c2.fill();
+    [[1080,560],[1180,580]].forEach(function (p) {
+      c2.fillStyle = '#eceff1'; c2.beginPath(); c2.arc(p[0], p[1]-30, 22, 0, Math.PI*2); c2.fill();
+      roundRect(p[0]-24, p[1]-20, 48, 70, 16); c2.fill();
+      c2.fillStyle = '#333'; c2.beginPath(); c2.arc(p[0]-8, p[1]-34, 3, 0, Math.PI*2); c2.arc(p[0]+8, p[1]-34, 3, 0, Math.PI*2); c2.fill();
     });
-    row.classList.toggle('door-choice', doorsChoiceActive());
+    c2.fillStyle = '#e53935'; roundRect(980, 620, 70, 40, 10); c2.fill();
+    c2.fillStyle = '#5e35b1'; c2.fillRect(0, 140, 1280, 340);
+    c2.fillStyle = '#7e57c2'; c2.fillRect(0, 140, 1280, 22);
+    c2.strokeStyle = '#b39ddb'; c2.lineWidth = 2;
+    c2.beginPath(); c2.moveTo(40,160); c2.lineTo(120,220); c2.lineTo(40,280); c2.moveTo(120,220); c2.lineTo(180,220); c2.stroke();
   }
-  function updateSceneLabel() {
-    var sess=SESSIONS[state.session], sc=sess.scenes[state.scene];
-    document.getElementById('sceneLabel').innerHTML='階段 '+sess.id+' · '+sc.zh+'<span class="en" lang="en">Session '+sess.id+' · '+sc.en+'</span>';
+  function drawReunionBg() {
+    var g = c2.createLinearGradient(0,0,0,720);
+    g.addColorStop(0, '#81d4fa'); g.addColorStop(0.55, '#fff9c4'); g.addColorStop(1, '#aed581');
+    c2.fillStyle = g; c2.fillRect(0,0,1280,720);
+    c2.fillStyle = '#78909c'; c2.fillRect(0, 480, 1280, 160);
+    c2.strokeStyle = '#fffde7'; c2.setLineDash([40, 30]); c2.lineWidth = 8;
+    c2.beginPath(); c2.moveTo(0, 560); c2.lineTo(1280, 560); c2.stroke(); c2.setLineDash([]);
+    c2.fillStyle = '#b0bec5'; c2.fillRect(0, 430, 1280, 50);
   }
-  function startScene() {
-    var sc = SESSIONS[state.session].scenes[state.scene];
-    state.pts = buildPath(sc.theme); state.lens = pathLen(state.pts);
-    state.progress=0; state.target=0; state.letters=layoutLetters(sc);
-    state.correctLetter = pickCorrectLetter(sc);
-    state.doors = layoutDoors(sc);
-    state.gateOpen=false; state.particles=[]; state.lastInput=Date.now(); state.hintShown=false;
-    state.pickup=null; state.facing=1; state._sceneDone=false; state._collectLock=false;
-    state.doorCueSpoken=false; state.atDoors=false; state._doorCueBusy=false; state._surprisePlayed=false; state._lastDoorCueAt=0;
-    state._doorRejectGesture=false;
-    state._transitioning=false; state._runFrom=null; state._runTo=null; state._runStart=0; state._runDur=1400;
-    state._nextStepAt=0; state._musicStarted=false; state._musicUntil=0;
-    caption(''); updateSceneLabel(); updateLetterRow();
-    var cap = document.getElementById('caption');
-    if (cap) cap.classList.remove('door-tap');
-    var row = document.getElementById('letterRow');
-    if (row) row.classList.remove('door-choice');
-    log({ t:'start-scene', session:state.session, scene:state.scene, group:sc.letters.slice(), doors:state.doors.map(function(d){return d.ch;}), correct:state.correctLetter });
-  }
-  function allGot() { return state.letters.every(function (L) { return L.got; }); }
-  function nearestRemainingLetter() {
-    var rem = state.letters.filter(function (L) { return !L.got; });
-    if (!rem.length) return null;
-    rem.sort(function (a, b) { return Math.abs(a.dist - state.progress) - Math.abs(b.dist - state.progress); });
-    return rem[0];
-  }
-  function nearDoors() {
-    if (!state.lens || !state.doors || !state.doors.length) return false;
-    return state.progress >= state.lens.total * 0.78;
-  }
-  /** Door cue plays a pre-recorded English letter clip only (no Web Speech / system TTS). Caption stays the letter. */
-  async function playDoorCue(g) {
-    if (!doorsChoiceActive() || state._doorCueBusy) return;
-    var target = correctDoor();
-    if (!target) return;
-    state._doorCueBusy = true;
-    state.doorCueSpoken = true;
-    var ch = target.ch;
-    try {
-      caption(ch, ch);
-      announce(ch);
-      var cap = document.getElementById('caption');
-      if (cap) cap.classList.add('door-tap');
-      var row = document.getElementById('letterRow');
-      if (row) row.classList.add('door-choice');
-      log({ t: 'door-cue', letter: ch, via: 'audio-file', clip: 'letter-' + ch });
-      // Pre-recorded MP3 only; this cue does not use the Web Speech API.
-      await playLetterClip(ch);
-      check(g);
-    } catch (e) {
-      if (e && e.cancelled) throw e;
-    } finally {
-      state._doorCueBusy = false;
-      state._lastDoorCueAt = Date.now();
-    }
-  }
-  function spawnBurst(x,y) {
-    var cols=['#FFB347','#FF8FAB','#6CC4FF','#FFE066','#8FD17A'], now=Date.now();
-    for (var i=0;i<16;i++) {
-      var ang=Math.random()*Math.PI*2, sp=2+Math.random()*5;
-      state.particles.push({x:x,y:y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-2,r:4+Math.random()*4,c:cols[i%cols.length],t:now,life:700});
-    }
-  }
-
-  async function collectLetter(L, g) {
-    if (L.got) return;
-    L.got = true; updateLetterRow(); sfx('chime'); spawnBurst(L.x, L.y);
-    state.pickup = { ch: L.ch, t: Date.now() };
-    var ph = PHONICS[L.ch] || { phoneme:'', word:L.ch };
-    var enLine = L.ch + ' - ' + ph.phoneme + ' - ' + ph.word;
-    var zhPraise = LINES.praise(L.ch);
-    caption(zhPraise, enLine);
-    await say(enLine, g, { lang:'en', captionZh: zhPraise, captionEn: enLine });
-    await say(zhPraise, g, { captionZh: zhPraise, captionEn: enLine });
-    // v1.6: do NOT auto-open doors / speak LINES.gate here — toddler must push the correct door.
-  }
-  function tryCollectNear(g) {
-    if (state._collectLock) return;
-    var p = pointAt(state.pts, state.lens, state.progress);
-    for (var i=0;i<state.letters.length;i++) {
-      var L=state.letters[i]; if (L.got) continue;
-      var dx=L.x-p.x, dy=(L.y+40)-p.y;
-      if (dx*dx+dy*dy < 55*55 || Math.abs(L.dist-state.progress)<40) {
-        state._collectLock=true;
-        Promise.resolve(collectLetter(L,g)).catch(function(){}).then(function(){ state._collectLock=false; });
-        return;
-      }
-    }
-  }
-
-  function hitDoorAt(x, y) {
-    if (!state.doors) return null;
-    // Padding so a toddler tap on the door or its letter still counts, but not so wide
-    // that a clear tap on door 2/3 is attributed to door 1 (centers are 150px apart, w=130).
-    var padX = 24, padTop = 36, padBottom = 56;
-    var best = null, bestD = 1e15;
-    for (var i = 0; i < state.doors.length; i++) {
-      var d = state.doors[i];
-      var left = d.x - d.w / 2 - padX, right = d.x + d.w / 2 + padX;
-      var top = d.y - d.h - padTop, bottom = d.y + padBottom;
-      if (x >= left && x <= right && y >= top && y <= bottom) {
-        var dx = x - d.x, dy = y - (d.y - d.h / 2), dd = dx * dx + dy * dy;
-        if (dd < bestD) { bestD = dd; best = d; }
-      }
-    }
-    return best;
-  }
-  function beginDoorRun(d) {
-    var p = pointAt(state.pts, state.lens, state.progress);
-    try { stopVoice(); } catch (e0) {}
-    d.open = true;
-    state.gateOpen = true;
-    state._transitioning = true;
-    state.dragging = false;
-    state._doorRejectGesture = false;
-    state._runFrom = { x: p.x, y: p.y };
-    state._runTo = { x: d.x, y: d.y - 12 };
-    state._runStart = Date.now();
-    state._runDur = 1400;
-    state._nextStepAt = 0;
-    state._musicStarted = false;
-    state._musicUntil = 0;
-    state.facing = (state._runTo.x >= state._runFrom.x) ? 1 : -1;
-    spawnBurst(d.x, d.y - d.h / 2);
-    var cap = document.getElementById('caption');
-    if (cap) cap.classList.remove('door-tap');
-    var row = document.getElementById('letterRow');
-    if (row) row.classList.remove('door-choice');
-    log({ t: 'door-open', letter: d.ch });
-  }
-  /** Returns true if the tap was on a door during choice (consumes pointer). Wrong door speaks 唔啱 and stays shut. */
-  function tryPushDoor(x, y, g) {
-    if (state._transitioning || state.gateOpen) return true;
-    if (state._doorRejectGesture) return true; // same gesture already rejected a wrong door — do not slide onto correct
-    if (!doorsChoiceActive()) return false;
-    var d = hitDoorAt(x, y);
-    if (!d) return false;
-    if (!d.correct) {
-      // Wrong door: loudly 唔啱; door does not open / move; cancel gesture so a slide cannot open the correct door.
-      rejectWrongDoor(d, 'door');
-      return true;
-    }
-    beginDoorRun(d);
-    return true;
-  }
-  function pushDoorByLetter(ch, g) {
-    if (state._transitioning || state.gateOpen) return true;
-    if (!doorsChoiceActive() || !ch) return false;
-    var d = null;
-    for (var i = 0; i < state.doors.length; i++) if (state.doors[i].ch === ch) { d = state.doors[i]; break; }
-    if (!d) return false;
-    if (!d.correct) {
-      // Wrong letter-row chip: same as wrong door — 唔啱, no open.
-      rejectWrongDoor(d, 'chip');
-      return true;
-    }
-    beginDoorRun(d);
-    return true;
-  }
-  function onPointer(e) {
-    if (T.scene!=='play') return;
-    e.preventDefault(); ensureAudio();
-    // After a correct door is chosen, ignore further path retargets (pointermove used to cancel the walk-through).
-    if (state._transitioning || state.gateOpen) return;
-    // After a wrong-door hit in this gesture, ignore further door/path input until pointerup.
-    if (state._doorRejectGesture) return;
-    var pt=pointerToCanvas(e, true);
-    // Three-door choice: door taps take priority. Wrong door = no path retarget.
-    if (tryPushDoor(pt.x, pt.y, gen)) {
-      state.lastInput = Date.now();
-      state.hintShown = false;
+  function paint() {
+    var sc = SCENES[Math.min(state.sceneIdx, SCENES.length - 1)];
+    if (state.reunion) {
+      drawReunionBg(); drawMum(860, 470); drawKid(state.kidX, state.kidY, 1.15);
+      c2.fillStyle = '#ffffff'; roundRect(560, 260, 520, 100, 18); c2.fill();
+      c2.fillStyle = '#3b2f2a';
+      c2.font = 'bold 24px -apple-system, BlinkMacSystemFont, "PingFang HK", sans-serif';
+      c2.textAlign = 'center'; c2.textBaseline = 'middle';
+      c2.fillText(MUM_LINE, 820, 310);
       return;
     }
-    var dist=nearestOnPath(state.pts, state.lens, pt.x, pt.y);
-    if (dist>state.progress) state.facing=1; else if (dist<state.progress-2) state.facing=-1;
-    state.target=dist; state.lastInput=Date.now(); state.hintShown=false;
+    if (sc.theme === 'garden') drawGardenBg();
+    else if (sc.theme === 'hall') drawHallBg();
+    else drawHalloweenBg();
+    var boxes = doorHitboxes();
+    sc.letters.forEach(function (L, i) {
+      var openAmt = 0;
+      if (state.doorOpen && L === state.correct) {
+        openAmt = (state.anim && state.anim.kind === 'open') ? Math.min(1, (performance.now() - state.anim.t0) / state.anim.dur) : 1;
+      }
+      drawDoor(boxes[i], L, openAmt);
+    });
+    drawKid(state.kidX, state.kidY, 1);
   }
-  function pointerToCanvas(e, clamp) {
-    var r=cv.getBoundingClientRect(), cx=e.clientX, cy=e.clientY;
-    if (e.touches&&e.touches[0]){cx=e.touches[0].clientX;cy=e.touches[0].clientY;}
-    else if(e.changedTouches&&e.changedTouches[0]){cx=e.changedTouches[0].clientX;cy=e.changedTouches[0].clientY;}
-    var x=(cx-r.left)*(cv.width/Math.max(1,r.width)), y=(cy-r.top)*(cv.height/Math.max(1,r.height));
-    if (clamp) { x=Math.max(0,Math.min(cv.width,x)); y=Math.max(0,Math.min(cv.height,y)); }
-    return { x:x, y:y };
-  }
-  function clientXY(e) {
-    var cx=e.clientX, cy=e.clientY;
-    if (e.touches&&e.touches[0]){cx=e.touches[0].clientX;cy=e.touches[0].clientY;}
-    else if(e.changedTouches&&e.changedTouches[0]){cx=e.changedTouches[0].clientX;cy=e.changedTouches[0].clientY;}
-    return { cx:cx, cy:cy };
-  }
-  var board = document.getElementById('board-wrap');
-  function onBoardDown(e) {
-    if (T.scene!=='play') return;
-    var r=cv.getBoundingClientRect(), p=clientXY(e), pad=56;
-    if (p.cx < r.left-pad || p.cx > r.right+pad || p.cy < r.top-pad || p.cy > r.bottom+pad) return;
-    state.dragging=true;
-    try { board.setPointerCapture(e.pointerId); } catch (err) {}
-    onPointer(e);
-  }
-  board.addEventListener('pointerdown', onBoardDown);
-  board.addEventListener('pointermove', function(e){ if(state.dragging) onPointer(e); });
-  board.addEventListener('pointerup', function(){ state.dragging=false; state._doorRejectGesture=false; });
-  board.addEventListener('pointercancel', function(){ state.dragging=false; state._doorRejectGesture=false; });
-  document.getElementById('letterRow').addEventListener('pointerdown', function (e) {
-    if (T.scene!=='play') return;
-    var el = e.target && e.target.closest ? e.target.closest('[data-door]') : e.target;
-    var ch = el && el.getAttribute ? el.getAttribute('data-door') : '';
-    if (!ch) return;
-    e.preventDefault(); e.stopPropagation(); ensureAudio();
-    if (pushDoorByLetter(ch, gen)) {
-      state.lastInput = Date.now();
-      state.hintShown = false;
-    }
-  });
-  document.getElementById('caption').addEventListener('pointerdown', function (e) {
-    if (T.scene!=='play' || !doorsChoiceActive()) return;
-    e.preventDefault(); e.stopPropagation(); ensureAudio();
-    var d = correctDoor();
-    if (d) {
-      pushDoorByLetter(d.ch, gen);
-      state.lastInput = Date.now();
-      state.hintShown = false;
-    }
-  });
-
+  var raf = 0;
   function loop() {
-    state.raf = requestAnimationFrame(loop);
-    if (T.scene!=='play' && T.scene!=='ending-anim') return;
-    var now=Date.now();
-    state.progress += (state.target-state.progress)*Math.min(1,0.14*SPEED);
-    if (T.scene==='play') {
-      var theme=SESSIONS[state.session].scenes[state.scene].theme;
-      drawSky(g2,cv.width,cv.height); drawGround(g2,cv.width,cv.height,theme);
-      drawPath(g2,state.pts);
-      drawDoors(g2, state.doors, false); // never glow only the correct door (would reveal shuffle)
-      state.letters.forEach(function(L){ drawLetter(g2,L.x,L.y,L.ch,now,L.got); });
-      var p=pointAt(state.pts,state.lens,state.progress);
-      if (state._runTo && state._runFrom && state._runStart) {
-        var uLin = Math.min(1, (now - state._runStart) / (state._runDur || 1400));
-        var u = uLin * uLin * (3 - 2 * uLin);
-        p = {
-          x: state._runFrom.x + (state._runTo.x - state._runFrom.x) * u,
-          y: state._runFrom.y + (state._runTo.y - state._runFrom.y) * u
-        };
-        if (uLin < 1) p.y += Math.abs(Math.sin(uLin * Math.PI * 8)) * 8;
-      }
-      drawToddler(g2,p.x,p.y-8,state.facing);
-      if (state.pickup && now-state.pickup.t<900) {
-        var k=(now-state.pickup.t)/900, sc=1+Math.sin(k*Math.PI)*1.2;
-        g2.save(); g2.globalAlpha=1-k; g2.translate(cv.width/2,cv.height*0.28); g2.scale(sc,sc);
-        g2.beginPath(); g2.arc(0,0,40,0,Math.PI*2); g2.fillStyle='#fff'; g2.fill();
-        g2.fillStyle='#E0561B'; g2.font='bold 40px -apple-system,Arial,sans-serif';
-        g2.textAlign='center'; g2.textBaseline='middle'; g2.fillText(state.pickup.ch,0,2); g2.restore();
-      }
-      if (now-state.lastInput>4500) {
-        var next=null; for (var i=0;i<state.letters.length;i++) if(!state.letters[i].got){next=state.letters[i];break;}
-        if (!next && doorsChoiceActive()) {
-          var cd = correctDoor();
-          if (cd) next = { x: cd.x, y: cd.y - cd.h / 2 };
-        }
-        if (!next && state.gateOpen) next={x:state.pts[state.pts.length-1].x,y:state.pts[state.pts.length-1].y};
-        if (next) {
-          drawFirefly(g2,p,next,now);
-          // Idle letter prompt only while path letters remain (not during door choice).
-          if (!state.hintShown && !allGot()) {
-            state.hintShown=true;
-            caption(LINES.idle, 'There are still letters waiting ahead — you can do it!');
-            speakOnce(LINES.idle, {}).then(function(){ log({t:'idle-speech'}); });
-          }
-        }
-      }
-      for (var pi=state.particles.length-1; pi>=0; pi--) {
-        var part=state.particles[pi], age=now-part.t;
-        if (age>part.life){ state.particles.splice(pi,1); continue; }
-        var a=1-age/part.life; g2.globalAlpha=a; g2.fillStyle=part.c;
-        g2.beginPath(); g2.arc(part.x+part.vx*age*0.06, part.y+part.vy*age*0.06, part.r*a,0,Math.PI*2); g2.fill(); g2.globalAlpha=1;
-      }
-      if (!state._collectLock) tryCollectNear(gen);
-
-      // Door-choice cue: speak only the correct door letter (English) once on arrival; repeat only after ~6s still there.
-      if (doorsChoiceActive() && nearDoors()) {
-        if (!state.atDoors) {
-          state.atDoors = true;
-          state.doorCueSpoken = false;
-        }
-        if (!state._doorCueBusy && !state._collectLock) {
-          if (!state.doorCueSpoken || (state._lastDoorCueAt && Date.now() - state._lastDoorCueAt > 6000)) {
-            // First cue on arrival; later repeats only 6s after the previous cue finished.
-            Promise.resolve(playDoorCue(gen)).catch(function () {});
-          }
-        }
-      } else {
-        state.atDoors = false;
-      }
-
-      // After a correct door: run to it with 咕咕咕 footsteps, then ding-ding-dang music, then next scene.
-      if (state._transitioning && state._runTo && !state._sceneDone) {
-        var runU = Math.min(1, (now - state._runStart) / (state._runDur || 1400));
-        if (runU < 1) {
-          if (!state._nextStepAt || now >= state._nextStepAt) {
-            sfx('step');
-            state._nextStepAt = now + 160;
-          }
-        } else if (!state._musicStarted) {
-          state._musicStarted = true;
-          sfx('transition');
-          log({ t: 'transition-music' });
-          state._musicUntil = now + 3600;
-        } else if (now >= state._musicUntil) {
-          state._sceneDone = true;
-        }
+    raf = requestAnimationFrame(loop);
+    if (state.anim) {
+      var u = Math.min(1, (performance.now() - state.anim.t0) / state.anim.dur);
+      if (state.anim.kind === 'rush' || state.anim.kind === 'rushMum') {
+        state.kidX = state.anim.x0 + (state.anim.x1 - state.anim.x0) * u;
+        state.kidY = state.anim.y0 + (state.anim.y1 - state.anim.y0) * u;
+        if (u >= 1) state.anim = null;
       }
     }
+    paint();
   }
+  function hitDoorAt(x, y) {
+    var boxes = doorHitboxes(), sc = SCENES[state.sceneIdx];
+    for (var i = 0; i < boxes.length; i++) {
+      var b = boxes[i];
+      if (x >= b.x - 24 && x <= b.x + b.w + 24 && y >= b.y - 24 && y <= b.y + b.h + 48) return sc.letters[i];
+    }
+    return null;
+  }
+  function pointerToCanvas(e) {
+    var r = cv.getBoundingClientRect(), cx = e.clientX, cy = e.clientY;
+    if (e.touches && e.touches[0]) { cx = e.touches[0].clientX; cy = e.touches[0].clientY; }
+    else if (e.changedTouches && e.changedTouches[0]) { cx = e.changedTouches[0].clientX; cy = e.changedTouches[0].clientY; }
+    return { x: (cx - r.left) * (cv.width / Math.max(1, r.width)), y: (cy - r.top) * (cv.height / Math.max(1, r.height)) };
+  }
+  function onCanvasPointer(e) {
+    if (!state.accepting || state.doorOpen || state.reunion) return;
+    var letter = hitDoorAt(pointerToCanvas(e).x, pointerToCanvas(e).y);
+    if (!letter) return;
+    if (letter !== state.correct) { log({ t: 'wrong-noop', letter: letter, correct: state.correct }); return; }
+    e.preventDefault(); state.accepting = false; T.accepting = false; onCorrectDoor(letter);
+  }
+  cv.addEventListener('pointerdown', onCanvasPointer);
 
-  function drawEndingFrame(progress) {
-    var ctx=endCtx,w=endingCanvas.width,h=endingCanvas.height;
-    ctx.clearRect(0,0,w,h);
-    var grd=ctx.createLinearGradient(0,0,0,h); grd.addColorStop(0,'#87CEEB'); grd.addColorStop(0.45,'#FFE9A8'); grd.addColorStop(1,'#A8D98A');
-    ctx.fillStyle=grd; ctx.fillRect(0,0,w,h);
-    ctx.fillStyle='#8B5A2B'; ctx.fillRect(w*0.72,h*0.35,18,160);
-    ctx.fillStyle='#5FA85A'; ctx.beginPath(); ctx.arc(w*0.73,h*0.34,70,0,Math.PI*2); ctx.fill();
-    drawStroller(ctx,w*0.82,h*0.68);
-    drawToddler(ctx,w*0.2+w*0.35*Math.min(1,progress*1.4),h*0.62,1);
-    drawMum(ctx,w*0.62,h*0.58,true);
-    var cols=['#FFB347','#FF8FAB','#6CC4FF','#FFE066','#8FD17A'];
-    for (var c=0;c<36;c++){ ctx.fillStyle=cols[c%cols.length]; ctx.fillRect((c*37+progress*90)%w,(c*17)%(h*0.5),8,12); }
+  var advancing = false;
+  async function onCorrectDoor(letter) {
+    if (advancing) return;
+    advancing = true;
+    var g = gen;
+    log({ t: 'correct', letter: letter, scene: state.sceneIdx });
+    state.doorOpen = true;
+    state.anim = { kind: 'open', t0: performance.now(), dur: 700 / SPEED };
+    playHappyJingle(); announce('門開咗！');
+    await sleep(750); check(g);
+    var boxes = doorHitboxes(), sc = SCENES[state.sceneIdx], b = boxes[sc.letters.indexOf(letter)];
+    state.anim = { kind: 'rush', t0: performance.now(), dur: 1100 / SPEED, x0: state.kidX, y0: state.kidY, x1: b.x + b.w / 2, y1: b.y + b.h - 20 };
+    await sleep(1200); check(g); await sleep(400); check(g);
+    if (state.sceneIdx >= SCENES.length - 1) await playReunion(g);
+    else { state.sceneIdx += 1; await beginScene(g); }
   }
-
-  async function playEnding(g) {
-    setScene('ending-anim'); show('ending'); sfx('celebrate');
-    var start=Date.now();
-    while (Date.now()-start < 1600/SPEED) { check(g); drawEndingFrame((Date.now()-start)/(1600/SPEED)); await wait(40,g); }
-    drawEndingFrame(1);
-    document.getElementById('endingLine').textContent = LINES.mum;
-    caption(LINES.mum, 'Good boy, well done. I finally see you again.');
-    await say(LINES.mum, g, { captionZh: LINES.mum, captionEn: 'Good boy, well done. I finally see you again.' });
-    await wait(5200, g);
-    setSession((state.session+1)%3, true);
-    goTitle();
+  async function playReunion(g) {
+    T.phase = 'reunion';
+    state.reunion = true; state.doorOpen = false; state.accepting = false; T.accepting = false;
+    state.kidX = 200; state.kidY = 500;
+    caption(MUM_LINE, 'You found Mummy!'); announce(MUM_LINE);
+    state.anim = { kind: 'rushMum', t0: performance.now(), dur: 1400 / SPEED, x0: 200, y0: 500, x1: 720, y1: 500 };
+    await sleep(900); check(g);
+    await playClip('mum'); check(g);
+    await sleep(900); check(g);
+    cancelAnimationFrame(raf); raf = 0; showStart();
   }
-  function goTitle() {
-    stopVoice(); stopBgm(); gen += 1; setScene('start'); show('start'); caption(''); drawTitleArt();
-  }
-
-  document.getElementById('start').addEventListener('pointerdown', function () { unlockAudioAll(); });
-  document.getElementById('playBtn').addEventListener('click', function () {
-    unlockAudioAll(); startBgm(); sfx('start');
-    gen += 1; var g = gen;
-    // Resume from the next unfinished letter group on this device (not always ABC / scene 0).
-    var startGroup = loadNextGroup();
-    var start = sessionSceneFromGroup(startGroup);
-    setSession(start.session, false);
-    // Show game immediately (playable without waiting for welcome speech)
-    setScene('play'); show('game');
-    state.session = start.session; state.scene = start.scene; startScene();
-    log({ t: 'play-resume', group: startGroup, session: start.session, scene: start.scene, key: PROGRESS_KEY });
-    if (!state.raf) loop();
-    (async function () {
-      try {
-        // Welcome plays aloud but does not block the maze
-        say(LINES.welcome, g, { captionZh: LINES.welcome, captionEn: "Let's go find Mummy!" }).catch(function(){});
-        for (var si = start.scene; si < SESSIONS[state.session].scenes.length; si++) {
-          check(g);
-          if (si !== start.scene) { state.scene = si; startScene(); }
-          while (!state._sceneDone) { check(g); await wait(120,g); }
-          // Group completed only after correct door + run + transition (state._sceneDone).
-          saveNextGroupAfterCompleted(groupIndexFromSessionScene(state.session, si));
-          sfx('chime');
-          if (si < SESSIONS[state.session].scenes.length-1) {
-            await say('做得好！去下一處啦！', g, { captionZh:'做得好！去下一處啦！', captionEn:'Well done! On to the next place!' });
-          }
-        }
-        await playEnding(g);
-      } catch (e) {
-        if (!e || !e.cancelled) { console.error(e); log({ t:'error', err:String(e&&e.message||e) }); }
+  async function beginScene(g) {
+    advancing = false;
+    var sc = SCENES[state.sceneIdx];
+    state.reunion = false; state.doorOpen = false; state.anim = null;
+    state.correct = pickCorrect(sc.letters);
+    state.kidX = 180; state.kidY = 520; state.accepting = false; T.accepting = false;
+    T.phase = 'scene-' + sc.id; T.correct = state.correct;
+    var cue = cueText(state.correct, sc.cueStyle);
+    caption(sc.zh + '：' + cue, sc.en + ': ' + cue);
+    announce(sc.zh + '。旁白：' + cue);
+    log({ t: 'scene', id: sc.id, correct: state.correct, cue: cue });
+    paint(); await sleep(300); check(g);
+    await playClip(state.correct); check(g);
+    state.accepting = true; T.accepting = true;
+    (async function repeatCue() {
+      while (gen === g && state.accepting && !state.doorOpen) {
+        await sleep(7000);
+        if (!(gen === g && state.accepting && !state.doorOpen)) break;
+        await playClip(state.correct);
       }
     })();
-  });
-
-  T.unlock = unlockAudioAll;
-  T.startBgm = startBgm;
-  T.stopBgm = stopBgm;
-  T.goTitle = goTitle;
-  T.forceCollectAll = function () { state.letters.forEach(function(L){L.got=true;}); updateLetterRow(); /* does NOT open door */ };
-  T.forceEndScene = function () { state.gateOpen=true; state.target=state.lens.total; state.progress=state.lens.total; state._sceneDone=true; };
-  T.forceAtDoors = function () { state.progress = state.lens.total * 0.85; state.target = state.progress; state.doorCueSpoken = false; state.atDoors = false; state._lastDoorCueAt = 0; state.lastInput = Date.now(); };
-  T.forceAtClosedGate = T.forceAtDoors; // alias
-  T.pushCorrect = function () {
-    var d = correctDoor(); if (!d) return false;
-    return tryPushDoor(d.x, d.y - d.h / 2, gen);
-  };
-  T.pushWrong = function () {
-    var d = null;
-    for (var i = 0; i < state.doors.length; i++) if (!state.doors[i].correct) { d = state.doors[i]; break; }
-    if (!d) return false;
-    return tryPushDoor(d.x, d.y - d.h / 2, gen);
-  };
-  T.correctLetter = function () { var d = correctDoor(); return d ? d.ch : null; };
-  T.progressKey = PROGRESS_KEY;
-  T.loadNextGroup = loadNextGroup;
-  T.saveNextGroupAfterCompleted = saveNextGroupAfterCompleted;
-  T.playSurprise = function () { sfx('surprise'); };
-  T.collectFirst = function () {
-    var L=state.letters[0]; if(!L) return; state.progress=L.dist; state.target=L.dist;
-  };
-
-  updateRotate();
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js?v=' + encodeURIComponent(APP_VERSION)).catch(function () {});
-    });
   }
-  log({ t:'boot', version: APP_VERSION });
+  async function startGame() {
+    gen += 1; var g = gen; unlockAudioAll(); showGame();
+    if (raf) cancelAnimationFrame(raf); loop();
+    state.sceneIdx = 0; state.reunion = false;
+    try { await beginScene(g); } catch (e) { if (!e || !e.cancelled) log({ t: 'err', m: String(e && e.message || e) }); }
+  }
+  playBtn.addEventListener('click', function () { startGame(); });
+  preloadAll(); showStart();
+  if ('serviceWorker' in navigator) {
+    try { navigator.serviceWorker.register('./sw.js?v=' + encodeURIComponent(APP_VERSION)); } catch (e) {}
+  }
 })();
+
 </script>
 </body>
 </html>
