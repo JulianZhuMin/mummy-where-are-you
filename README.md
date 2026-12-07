@@ -4,6 +4,10 @@ Toddler Cantonese letter-door game for AstraGarten (星星學樂園).
 
 Live: https://julianzhumin.github.io/mummy-where-are-you/
 
+## v3.1
+
+Restored the soft looping park BGM from v2.x (`audio/bgm-soft-park.mp3`, identical file). It starts when 開始 / Play is pressed and loops through all three play scenes (garden, ancestral hall, Halloween), including scene 1 before any door is pushed. The festive jingle still plays only when a correct door opens; wrong doors stay total no-ops. Park BGM stops before the roadside reunion so Mum’s 「BB 你好叻呀，終於搵到你啦」 has no background music, and it stays off on the front page. `APP_VERSION` 3.1; cache `mummy-where-are-you-v3.1`.
+
 ## v3.0
 
 Remake: front page (same before play and after ending) with Chinese title 《搵媽媽》, English title Mummy Where Are You, bilingual intro, Play/開始 first for VoiceOver. Three scenes only — indoor garden ABC (cue like 「A A」), ancestral hall DEF (cue like 「F 門」), Halloween playroom GHI (cue like 「H 門」). Each scene randomly picks one correct door; wrong doors are total no-ops (no sound/animation). Narrator cues and Mum’s line are **pre-recorded** zh-HK MP3 (edge-tts HiuGaai/HiuMaan fallback; no authentic 長耳朵 GitHub clips found). Correct door opens with a few seconds of Web Audio festive jingle only; no looping park BGM. After GHI, roadside reunion: Mum says 「BB 你好叻呀，終於搵到你啦」 with no background music, then return to the same front page. `APP_VERSION` 3.0; cache `mummy-where-are-you-v3.0`.

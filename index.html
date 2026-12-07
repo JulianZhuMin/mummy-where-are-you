@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白提示例如「A A」「F 門」「H 門」。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="3.0">
+<meta name="app-version" content="3.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -84,7 +84,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.0';
+  var APP_VERSION = '3.1';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -190,6 +190,83 @@
       synth.speak(u);
     } catch (e) {}
   }
+
+  // v3.1: soft looping park BGM restored from v2.x (audio/bgm-soft-park.mp3).
+  // Plays in the three play scenes once Play/開始 unlocks audio (including scene 1 before any door).
+  // Stopped before Mum's reunion line and on return to the front page.
+  var bgmBuf = null, bgmSrc = null, bgmGain = null, bgmWanted = false, bgmDecoding = false, bgmAb = null;
+  var BGM_VOL = 0.15;
+  function decodeBgm() {
+    if (!ctx || !bgmAb || bgmBuf || bgmDecoding) return;
+    bgmDecoding = true;
+    try {
+      ctx.decodeAudioData(bgmAb.slice(0), function (b) {
+        bgmDecoding = false; bgmBuf = b;
+        if (bgmWanted) startBgm();
+      }, function () { bgmDecoding = false; log({ t: 'bgm-decode-fail' }); });
+    } catch (e) { bgmDecoding = false; log({ t: 'bgm-decode-throw' }); }
+  }
+  function loadBgm() {
+    fetch('./audio/bgm-soft-park.mp3?v=' + encodeURIComponent(APP_VERSION)).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.arrayBuffer();
+    }).then(function (ab) { bgmAb = ab; decodeBgm(); }).catch(function () { log({ t: 'bgm-load-fail' }); });
+  }
+  function ensureBgmGain() {
+    if (!ensureAudio()) return null;
+    if (!bgmGain) {
+      bgmGain = ctx.createGain();
+      bgmGain.gain.value = BGM_VOL;
+      bgmGain.connect(master);
+    }
+    return bgmGain;
+  }
+  function applyBgmVol() {
+    if (!bgmGain || !ctx) return;
+    var v = (document.hidden || !bgmWanted) ? 0 : BGM_VOL;
+    try {
+      var t = ctx.currentTime;
+      bgmGain.gain.cancelScheduledValues(t);
+      bgmGain.gain.setValueAtTime(bgmGain.gain.value, t);
+      bgmGain.gain.linearRampToValueAtTime(v, t + 0.14);
+    } catch (e) { try { bgmGain.gain.value = v; } catch (e2) {} }
+  }
+  function startBgm() {
+    bgmWanted = true;
+    T.bgmWanted = true;
+    if (!ensureAudio()) return;
+    decodeBgm();
+    if (!bgmBuf || !ensureBgmGain()) return;
+    if (bgmSrc) { applyBgmVol(); return; }
+    try {
+      var s = ctx.createBufferSource();
+      s.buffer = bgmBuf;
+      s.loop = true;
+      s.connect(bgmGain);
+      bgmSrc = s;
+      s.onended = function () { if (bgmSrc === s) bgmSrc = null; };
+      s.start(0);
+      applyBgmVol();
+      T.bgmPlaying = true;
+      log({ t: 'bgm-start', dur: bgmBuf.duration });
+    } catch (e) { bgmSrc = null; log({ t: 'bgm-start-fail' }); }
+  }
+  function stopBgm() {
+    if (bgmWanted || bgmSrc) log({ t: 'bgm-stop' });
+    bgmWanted = false;
+    T.bgmWanted = false; T.bgmPlaying = false;
+    try { if (bgmSrc) { bgmSrc.onended = null; bgmSrc.stop(); } } catch (e) {}
+    bgmSrc = null;
+    if (bgmGain && ctx) {
+      try { bgmGain.gain.cancelScheduledValues(ctx.currentTime); bgmGain.gain.value = 0; } catch (e2) {}
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+    applyBgmVol();
+  });
+  loadBgm();
+
   var live = document.getElementById('live');
   function announce(text) { live.textContent = ''; setTimeout(function () { live.textContent = text; }, 40); }
   function caption(zh, en) {
@@ -209,7 +286,7 @@
   function showStart() {
     T.scene = 'start'; T.phase = 'cover';
     gameEl.hidden = true; startEl.hidden = false;
-    caption(''); stopClip();
+    caption(''); stopClip(); stopBgm();
     announce(TITLE_ZH + '，主頁');
     try { playBtn.focus(); } catch (e) {}
   }
@@ -426,6 +503,7 @@
   async function playReunion(g) {
     T.phase = 'reunion';
     state.reunion = true; state.doorOpen = false; state.accepting = false; T.accepting = false;
+    stopBgm(); // no BGM under Mum's voice
     state.kidX = 200; state.kidY = 500;
     caption(MUM_LINE, 'You found Mummy!'); announce(MUM_LINE);
     state.anim = { kind: 'rushMum', t0: performance.now(), dur: 1400 / SPEED, x0: 200, y0: 500, x1: 720, y1: 500 };
@@ -457,11 +535,13 @@
     })();
   }
   async function startGame() {
-    gen += 1; var g = gen; unlockAudioAll(); showGame();
+    gen += 1; var g = gen; unlockAudioAll(); startBgm(); showGame();
     if (raf) cancelAnimationFrame(raf); loop();
     state.sceneIdx = 0; state.reunion = false;
     try { await beginScene(g); } catch (e) { if (!e || !e.cancelled) log({ t: 'err', m: String(e && e.message || e) }); }
   }
+  T.startBgm = startBgm; T.stopBgm = stopBgm;
+  T.bgmInfo = function () { return { wanted: bgmWanted, playing: !!bgmSrc, ready: !!bgmBuf, gain: bgmGain ? bgmGain.gain.value : null, ctx: ctx ? ctx.state : null }; };
   playBtn.addEventListener('click', function () { startGame(); });
   preloadAll(); showStart();
   if ('serviceWorker' in navigator) {
