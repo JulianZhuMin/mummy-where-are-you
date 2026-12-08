@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白提示例如「A A」「F 門」「H 門」。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="3.1">
+<meta name="app-version" content="3.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -61,13 +61,15 @@
 </head>
 <body>
 <div id="live" class="sr-only" aria-live="polite"></div>
+<!-- v3.2: park BGM via HTMLAudioElement (plays in iPhone silent mode; started inside the Play tap) -->
+<audio id="bgmAudio" src="./audio/bgm-soft-park.mp3" loop preload="auto" playsinline webkit-playsinline aria-hidden="true"></audio>
 <section id="start" class="screen" aria-label="封面">
   <canvas id="titleArt" class="title-art" width="640" height="200" aria-hidden="true"></canvas>
   <h1 class="app-name">搵媽媽<span class="en" lang="en">Mummy Where Are You</span></h1>
   <!-- Play BEFORE the cover blurb so VoiceOver finds 開始 first -->
   <button type="button" class="big-btn" id="playBtn" aria-label="開始 Play">開始<span class="en-line" lang="en">Play</span></button>
-  <p class="sub">三歲半小朋友聽廣東話旁白，推啱有英文字母嘅門，穿過花園、祠堂同遊戲室，最後同媽媽見面。拱錯門完全冇事，淨係旁白提示嗰道門先會開。
-    <span class="en-line" lang="en">A short Cantonese letter-door adventure for toddlers. Listen to the narrator, push the matching letter door through a garden, an ancestral hall, and a Halloween playroom, then find Mummy. Wrong doors do nothing.</span>
+  <p class="sub">三歲半小朋友聽廣東話旁白，推啱有英文字母嘅門，穿過花園、水池同遊戲室，最後同媽媽見面。拱錯門完全冇事，淨係旁白提示嗰道門先會開。
+    <span class="en-line" lang="en">A short Cantonese letter-door adventure for toddlers. Listen to the narrator, push the matching letter door through a garden, a pond, and a Halloween playroom, then find Mummy. Wrong doors do nothing.</span>
   </p>
   <p class="sr-only">媽媽會講：BB 你好叻呀，終於搵到你啦。旁白提示例如 A A、F 門、H 門。</p>
 </section>
@@ -84,7 +86,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.1';
+  var APP_VERSION = '3.2';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -93,7 +95,7 @@
 
   var SCENES = [
     { id: 'garden', zh: '室內花園', en: 'Indoor Garden', letters: ['A','B','C'], cueStyle: 'double', theme: 'garden' },
-    { id: 'hall', zh: '室內祠堂', en: 'Ancestral Hall', letters: ['D','E','F'], cueStyle: 'door', theme: 'hall' },
+    { id: 'pond', zh: '水池', en: 'Pond', letters: ['D','E','F'], cueStyle: 'door', theme: 'pond' },
     { id: 'halloween', zh: '萬聖節遊戲室', en: 'Halloween Playroom', letters: ['G','H','I'], cueStyle: 'door', theme: 'halloween' }
   ];
   var T = window.__mway = { log: [], scene: 'start', version: APP_VERSION, phase: 'cover', accepting: false, correct: null };
@@ -178,94 +180,81 @@
     [1046.5, 1318.5, 1568, 2093].forEach(function (f, i) { tone('sine', t + 1.55 + i * 0.12, 0.4, f, 0.18); });
     log({ t: 'jingle' });
   }
-  /* iOS unlock: never speak()+immediate cancel. Warm silent utterance may finish. Cues are pre-recorded MP3. */
-  var synth = window.speechSynthesis || null;
+  /* iOS playback session: by default Safari treats Web Audio as "ambient", which the iPhone
+     Ring/Silent switch mutes. "playback" (Safari 16.4+) lets Web Audio cues / jingle play in silent mode. */
+  function setPlaybackSession() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+  }
+  // v3.2: no speechSynthesis warm-up any more. v3 cues are pre-recorded MP3, and on iOS a
+  // speechSynthesis utterance can interrupt the page audio session right after Play is pressed.
   function unlockAudioAll() {
+    setPlaybackSession();
     ensureAudio(); preloadAll();
-    if (!synth) return;
-    try {
-      if (synth.paused) synth.resume();
-      var u = new SpeechSynthesisUtterance(' ');
-      u.volume = 0.01; u.rate = 1; u.lang = 'zh-HK';
-      synth.speak(u);
-    } catch (e) {}
   }
 
-  // v3.1: soft looping park BGM restored from v2.x (audio/bgm-soft-park.mp3).
-  // Plays in the three play scenes once Play/開始 unlocks audio (including scene 1 before any door).
-  // Stopped before Mum's reunion line and on return to the front page.
-  var bgmBuf = null, bgmSrc = null, bgmGain = null, bgmWanted = false, bgmDecoding = false, bgmAb = null;
-  var BGM_VOL = 0.15;
-  function decodeBgm() {
-    if (!ctx || !bgmAb || bgmBuf || bgmDecoding) return;
-    bgmDecoding = true;
-    try {
-      ctx.decodeAudioData(bgmAb.slice(0), function (b) {
-        bgmDecoding = false; bgmBuf = b;
-        if (bgmWanted) startBgm();
-      }, function () { bgmDecoding = false; log({ t: 'bgm-decode-fail' }); });
-    } catch (e) { bgmDecoding = false; log({ t: 'bgm-decode-throw' }); }
-  }
-  function loadBgm() {
-    fetch('./audio/bgm-soft-park.mp3?v=' + encodeURIComponent(APP_VERSION)).then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      return r.arrayBuffer();
-    }).then(function (ab) { bgmAb = ab; decodeBgm(); }).catch(function () { log({ t: 'bgm-load-fail' }); });
-  }
-  function ensureBgmGain() {
-    if (!ensureAudio()) return null;
-    if (!bgmGain) {
-      bgmGain = ctx.createGain();
-      bgmGain.gain.value = BGM_VOL;
-      bgmGain.connect(master);
-    }
-    return bgmGain;
-  }
+  // v3.2: park BGM (audio/bgm-soft-park.mp3, same file as v2.x) now plays through an HTMLAudioElement
+  // instead of Web Audio. Reasons the owner heard nothing in v3.1 (Web Audio buffer source, gain 0.15):
+  //  - iPhone Ring/Silent switch mutes Web Audio output (ambient session) while <audio> keeps playing;
+  //  - the old code waited for fetch + decodeAudioData, so BGM could start late or never if decoding failed;
+  //  - gain 0.15 was very quiet on a phone speaker.
+  // The <audio> element is started synchronously inside the Play/開始 tap (user gesture), loops,
+  // plays in the three scenes (including scene 1 before any door), and is stopped before Mum's line
+  // and on the front page.
+  var BGM_VOL = 0.4;
+  var bgmEl = document.getElementById('bgmAudio');
+  var bgmWanted = false, bgmUnlocked = false;
+  function bgmIsPlaying() { return !!(bgmEl && !bgmEl.paused && !bgmEl.ended); }
   function applyBgmVol() {
-    if (!bgmGain || !ctx) return;
-    var v = (document.hidden || !bgmWanted) ? 0 : BGM_VOL;
-    try {
-      var t = ctx.currentTime;
-      bgmGain.gain.cancelScheduledValues(t);
-      bgmGain.gain.setValueAtTime(bgmGain.gain.value, t);
-      bgmGain.gain.linearRampToValueAtTime(v, t + 0.14);
-    } catch (e) { try { bgmGain.gain.value = v; } catch (e2) {} }
+    if (!bgmEl) return;
+    var audible = bgmWanted && !document.hidden;
+    try { bgmEl.volume = audible ? BGM_VOL : 0; } catch (e) {}
+    if (document.hidden && bgmIsPlaying()) { try { bgmEl.pause(); } catch (e2) {} }
   }
   function startBgm() {
     bgmWanted = true;
     T.bgmWanted = true;
-    if (!ensureAudio()) return;
-    decodeBgm();
-    if (!bgmBuf || !ensureBgmGain()) return;
-    if (bgmSrc) { applyBgmVol(); return; }
+    setPlaybackSession();
+    if (!bgmEl) { log({ t: 'bgm-no-element' }); return; }
+    bgmEl.loop = true;
+    bgmEl.muted = false;
+    applyBgmVol();
+    if (bgmIsPlaying()) return;
     try {
-      var s = ctx.createBufferSource();
-      s.buffer = bgmBuf;
-      s.loop = true;
-      s.connect(bgmGain);
-      bgmSrc = s;
-      s.onended = function () { if (bgmSrc === s) bgmSrc = null; };
-      s.start(0);
-      applyBgmVol();
-      T.bgmPlaying = true;
-      log({ t: 'bgm-start', dur: bgmBuf.duration });
-    } catch (e) { bgmSrc = null; log({ t: 'bgm-start-fail' }); }
+      var p = bgmEl.play();
+      if (p && p.then) {
+        p.then(function () {
+          bgmUnlocked = true; T.bgmPlaying = true;
+          log({ t: 'bgm-start', via: 'html-audio', vol: bgmEl.volume });
+        }, function (err) {
+          T.bgmPlaying = false;
+          log({ t: 'bgm-play-reject', m: String(err && err.name || err) });
+        });
+      } else { bgmUnlocked = true; T.bgmPlaying = true; log({ t: 'bgm-start', via: 'html-audio' }); }
+    } catch (e) { log({ t: 'bgm-start-fail', m: String(e) }); }
   }
   function stopBgm() {
-    if (bgmWanted || bgmSrc) log({ t: 'bgm-stop' });
+    if (bgmWanted || bgmIsPlaying()) log({ t: 'bgm-stop' });
     bgmWanted = false;
     T.bgmWanted = false; T.bgmPlaying = false;
-    try { if (bgmSrc) { bgmSrc.onended = null; bgmSrc.stop(); } } catch (e) {}
-    bgmSrc = null;
-    if (bgmGain && ctx) {
-      try { bgmGain.gain.cancelScheduledValues(ctx.currentTime); bgmGain.gain.value = 0; } catch (e2) {}
-    }
+    if (!bgmEl) return;
+    try { bgmEl.pause(); bgmEl.currentTime = 0; } catch (e) {}
   }
+  // If iOS paused the element (interruption, call, Siri), restart it on the next touch while a scene is playing.
+  function resumeBgmIfWanted() {
+    if (bgmWanted && !document.hidden && !bgmIsPlaying()) startBgm();
+  }
+  ['pointerdown', 'touchend', 'click'].forEach(function (ev) {
+    document.addEventListener(ev, function () {
+      setPlaybackSession();
+      if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} }
+      resumeBgmIfWanted();
+    }, true);
+  });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
     applyBgmVol();
+    resumeBgmIfWanted();
   });
-  loadBgm();
 
   var live = document.getElementById('live');
   function announce(text) { live.textContent = ''; setTimeout(function () { live.textContent = text; }, 40); }
@@ -283,14 +272,21 @@
   var playBtn = document.getElementById('playBtn');
   var cv = document.getElementById('cv');
   var c2 = cv.getContext('2d');
+  // v3.2: the front page (titles + bilingual intro under 開始 / Play) must not be reachable after Play,
+  // including by VoiceOver swiping. hidden + aria-hidden + inert take it out of view and out of the a11y tree.
+  function setScreenActive(el, on) {
+    el.hidden = !on;
+    if (on) { el.removeAttribute('aria-hidden'); try { el.inert = false; } catch (e) {} el.removeAttribute('inert'); }
+    else { el.setAttribute('aria-hidden', 'true'); try { el.inert = true; } catch (e) {} el.setAttribute('inert', ''); }
+  }
   function showStart() {
     T.scene = 'start'; T.phase = 'cover';
-    gameEl.hidden = true; startEl.hidden = false;
+    setScreenActive(gameEl, false); setScreenActive(startEl, true);
     caption(''); stopClip(); stopBgm();
     announce(TITLE_ZH + '，主頁');
     try { playBtn.focus(); } catch (e) {}
   }
-  function showGame() { startEl.hidden = true; gameEl.hidden = false; T.scene = 'play'; }
+  function showGame() { setScreenActive(startEl, false); setScreenActive(gameEl, true); T.scene = 'play'; }
   (function drawTitle() {
     var tcv = document.getElementById('titleArt'), t = tcv.getContext('2d');
     t.clearRect(0,0,640,200);
@@ -370,25 +366,54 @@
     c2.fillStyle = '#c8e6c9'; c2.fillRect(0, 160, 1280, 340);
     c2.fillStyle = '#81c784'; c2.fillRect(0, 160, 1280, 24);
   }
-  function drawHallBg() {
+  // v3.2: scene 2 is a pond / pool (水池), not an ancestral hall.
+  function drawPondBg() {
     var g = c2.createLinearGradient(0,0,0,720);
-    g.addColorStop(0, '#efebe9'); g.addColorStop(0.5, '#d7ccc8'); g.addColorStop(1, '#a1887f');
+    g.addColorStop(0, '#b3e5fc'); g.addColorStop(0.3, '#e1f5fe'); g.addColorStop(1, '#c8e6c9');
     c2.fillStyle = g; c2.fillRect(0,0,1280,720);
-    c2.fillStyle = '#6d4c41';
-    [80, 320, 960, 1180].forEach(function (x) { c2.fillRect(x, 80, 36, 520); });
-    c2.fillStyle = '#8d6e63'; roundRect(480, 520, 320, 60, 8); c2.fill();
-    c2.fillStyle = '#ff7043'; roundRect(600, 470, 40, 50, 4); c2.fill();
-    c2.fillStyle = '#4fc3f7'; roundRect(160, 560, 280, 100, 40); c2.fill();
-    c2.fillStyle = '#29b6f6'; roundRect(820, 560, 260, 90, 40); c2.fill();
-    [[200,600],[280,620],[900,595],[980,615]].forEach(function (p, i) {
-      c2.fillStyle = i % 2 ? '#ff7043' : '#ffca28';
-      c2.beginPath(); c2.ellipse(p[0], p[1], 22, 10, 0, 0, Math.PI*2); c2.fill();
-      c2.beginPath(); c2.moveTo(p[0]+22, p[1]); c2.lineTo(p[0]+34, p[1]-8); c2.lineTo(p[0]+34, p[1]+8); c2.fill();
+    // trees / reeds behind the pond
+    [[70,1],[1210,1]].forEach(function (p) {
+      c2.fillStyle = '#8d6e63'; c2.fillRect(p[0]-8, 110, 16, 120);
+      c2.fillStyle = '#66bb6a'; c2.beginPath(); c2.arc(p[0], 100, 60, 0, Math.PI*2); c2.fill();
+      c2.fillStyle = '#81c784'; c2.beginPath(); c2.arc(p[0]-40, 130, 40, 0, Math.PI*2); c2.arc(p[0]+40, 130, 40, 0, Math.PI*2); c2.fill();
     });
-    c2.strokeStyle = '#bcaaa4'; c2.lineWidth = 18; c2.lineCap = 'round';
-    c2.beginPath(); c2.moveTo(200, 500); c2.quadraticCurveTo(640, 450, 1080, 500); c2.stroke();
-    c2.fillStyle = '#d7ccc8'; c2.fillRect(0, 150, 1280, 330);
-    c2.fillStyle = '#8d6e63'; c2.fillRect(0, 150, 1280, 20);
+    // back wall behind the doors: light pool-side tiles
+    c2.fillStyle = '#e0f7fa'; c2.fillRect(0, 150, 1280, 330);
+    c2.strokeStyle = '#b2ebf2'; c2.lineWidth = 2;
+    for (var x = 0; x <= 1280; x += 64) { c2.beginPath(); c2.moveTo(x, 150); c2.lineTo(x, 480); c2.stroke(); }
+    for (var y = 150; y <= 480; y += 55) { c2.beginPath(); c2.moveTo(0, y); c2.lineTo(1280, y); c2.stroke(); }
+    c2.fillStyle = '#4dd0e1'; c2.fillRect(0, 150, 1280, 16);
+    // big pond in the foreground
+    var w = c2.createLinearGradient(0,480,0,720);
+    w.addColorStop(0, '#4fc3f7'); w.addColorStop(1, '#0288d1');
+    c2.fillStyle = w; c2.fillRect(0, 480, 1280, 240);
+    c2.fillStyle = '#b3e5fc'; c2.fillRect(0, 474, 1280, 10);
+    // ripples
+    c2.strokeStyle = 'rgba(255,255,255,.55)'; c2.lineWidth = 4; c2.lineCap = 'round';
+    [[90,560,70],[420,690,80],[760,560,60],[1120,690,80],[560,520,50]].forEach(function (r) {
+      c2.beginPath(); c2.moveTo(r[0], r[1]); c2.quadraticCurveTo(r[0]+r[2]/2, r[1]-10, r[0]+r[2], r[1]); c2.stroke();
+    });
+    // lily pads
+    [[150,650],[330,560],[980,660],[1180,560],[640,700]].forEach(function (p) {
+      c2.fillStyle = '#43a047'; c2.beginPath(); c2.ellipse(p[0], p[1], 46, 22, 0, 0.25*Math.PI, 1.95*Math.PI); c2.fill();
+    });
+    c2.fillStyle = '#f8bbd0';
+    [[150,640],[980,650]].forEach(function (p) {
+      for (var k = 0; k < 6; k++) { var a = k*Math.PI/3; c2.beginPath(); c2.ellipse(p[0]+Math.cos(a)*9, p[1]+Math.sin(a)*6, 8, 4, a, 0, Math.PI*2); c2.fill(); }
+      c2.fillStyle = '#fff176'; c2.beginPath(); c2.arc(p[0], p[1], 4, 0, Math.PI*2); c2.fill(); c2.fillStyle = '#f8bbd0';
+    });
+    // fish and a duck
+    [[250,600],[1080,610],[520,640],[820,610]].forEach(function (p, i) {
+      c2.fillStyle = i % 2 ? '#ff7043' : '#ffca28';
+      c2.beginPath(); c2.ellipse(p[0], p[1], 24, 11, 0, 0, Math.PI*2); c2.fill();
+      c2.beginPath(); c2.moveTo(p[0]+22, p[1]); c2.lineTo(p[0]+36, p[1]-9); c2.lineTo(p[0]+36, p[1]+9); c2.fill();
+      c2.fillStyle = '#333'; c2.beginPath(); c2.arc(p[0]-12, p[1]-3, 2.5, 0, Math.PI*2); c2.fill();
+    });
+    // yellow duck
+    c2.fillStyle = '#ffeb3b'; c2.beginPath(); c2.ellipse(700, 585, 34, 20, 0, 0, Math.PI*2); c2.fill();
+    c2.beginPath(); c2.arc(726, 560, 16, 0, Math.PI*2); c2.fill();
+    c2.fillStyle = '#fb8c00'; c2.beginPath(); c2.moveTo(740, 558); c2.lineTo(756, 563); c2.lineTo(740, 568); c2.fill();
+    c2.fillStyle = '#333'; c2.beginPath(); c2.arc(729, 556, 2.5, 0, Math.PI*2); c2.fill();
   }
   function drawHalloweenBg() {
     var g = c2.createLinearGradient(0,0,0,720);
@@ -436,7 +461,7 @@
       return;
     }
     if (sc.theme === 'garden') drawGardenBg();
-    else if (sc.theme === 'hall') drawHallBg();
+    else if (sc.theme === 'pond') drawPondBg();
     else drawHalloweenBg();
     var boxes = doorHitboxes();
     sc.letters.forEach(function (L, i) {
@@ -541,7 +566,13 @@
     try { await beginScene(g); } catch (e) { if (!e || !e.cancelled) log({ t: 'err', m: String(e && e.message || e) }); }
   }
   T.startBgm = startBgm; T.stopBgm = stopBgm;
-  T.bgmInfo = function () { return { wanted: bgmWanted, playing: !!bgmSrc, ready: !!bgmBuf, gain: bgmGain ? bgmGain.gain.value : null, ctx: ctx ? ctx.state : null }; };
+  T.bgmInfo = function () {
+    return { wanted: bgmWanted, playing: bgmIsPlaying(), via: 'html-audio',
+      paused: bgmEl ? bgmEl.paused : null, currentTime: bgmEl ? bgmEl.currentTime : null,
+      volume: bgmEl ? bgmEl.volume : null, muted: bgmEl ? bgmEl.muted : null, loop: bgmEl ? bgmEl.loop : null,
+      readyState: bgmEl ? bgmEl.readyState : null, src: bgmEl ? bgmEl.getAttribute('src') : null,
+      audioSession: (navigator.audioSession ? navigator.audioSession.type : null), ctx: ctx ? ctx.state : null };
+  };
   playBtn.addEventListener('click', function () { startGame(); });
   preloadAll(); showStart();
   if ('serviceWorker' in navigator) {
