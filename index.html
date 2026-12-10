@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白提示例如「A A」「F 門」「H 門」。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="3.2">
+<meta name="app-version" content="3.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -56,7 +56,16 @@
     gap: 12px; background: #fff8e7f2; color: #e0561b; font-weight: 800; text-align: center; padding: 24px; }
   #rotate .en { display: block; font-size: .85em; color: #6a5a50; margin-top: 6px; font-weight: 600; }
   #rotate svg { width: 56px; height: 56px; }
-  @media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
+  /* v3.3: never cover the game with a full-screen "請轉橫機玩" overlay. The owner often holds the iPhone upright. */
+  #rotate { display: none !important; pointer-events: none !important; }
+  #doorLayer { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+  #doorLayer[hidden] { display: none !important; }
+  .door-btn {
+    position: absolute; pointer-events: auto; margin: 0; padding: 0;
+    background: transparent; border: 0; border-radius: 22px; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .door-btn:focus-visible { outline: 5px solid #1565c0; outline-offset: -6px; }
 </style>
 </head>
 <body>
@@ -76,7 +85,13 @@
 <section id="game" class="screen" hidden aria-label="遊戲">
   <div id="hud"><div id="caption" aria-hidden="true"></div></div>
   <div id="board-wrap">
-    <canvas id="cv" width="1280" height="720" role="img" aria-label="場景同字母門"></canvas>
+    <canvas id="cv" width="1280" height="720" aria-hidden="true"></canvas>
+  </div>
+  <!-- v3.3: real buttons so VoiceOver and touch can choose a letter door. Transparent; the doors are drawn on the canvas. -->
+  <div id="doorLayer" role="group" aria-label="三道字母門" hidden>
+    <button type="button" class="door-btn" data-i="0"></button>
+    <button type="button" class="door-btn" data-i="1"></button>
+    <button type="button" class="door-btn" data-i="2"></button>
   </div>
 </section>
 <div id="rotate" aria-hidden="true">
@@ -86,7 +101,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.2';
+  var APP_VERSION = '3.3';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -282,11 +297,12 @@
   function showStart() {
     T.scene = 'start'; T.phase = 'cover';
     setScreenActive(gameEl, false); setScreenActive(startEl, true);
+    if (doorLayer) doorLayer.hidden = true;
     caption(''); stopClip(); stopBgm();
     announce(TITLE_ZH + '，主頁');
     try { playBtn.focus(); } catch (e) {}
   }
-  function showGame() { setScreenActive(startEl, false); setScreenActive(gameEl, true); T.scene = 'play'; }
+  function showGame() { setScreenActive(startEl, false); setScreenActive(gameEl, true); T.scene = 'play'; layoutDoorButtons(); }
   (function drawTitle() {
     var tcv = document.getElementById('titleArt'), t = tcv.getContext('2d');
     t.clearRect(0,0,640,200);
@@ -509,6 +525,60 @@
   }
   cv.addEventListener('pointerdown', onCanvasPointer);
 
+  // v3.3: three real door buttons. Canvas drawings are not in the accessibility tree,
+  // and the old portrait "請轉橫機玩" overlay blocked taps. Buttons are tall columns
+  // aligned with the drawn doors so they can be chosen upright or sideways.
+  var doorLayer = document.getElementById('doorLayer');
+  var doorButtons = doorLayer ? Array.prototype.slice.call(doorLayer.querySelectorAll('.door-btn')) : [];
+  function doorsAreChoosable() {
+    return T.scene === 'play' && !state.reunion && !gameEl.hidden;
+  }
+  function layoutDoorButtons() {
+    if (!doorLayer) return;
+    var show = doorsAreChoosable();
+    doorLayer.hidden = !show;
+    if (!show) return;
+    var cr = cv.getBoundingClientRect();
+    var boxes = doorHitboxes();
+    var sc = SCENES[Math.min(state.sceneIdx, SCENES.length - 1)];
+    function vx(canvasX) { return cr.left + (canvasX / 1280) * cr.width; }
+    var mid01 = (boxes[0].x + boxes[0].w + boxes[1].x) / 2;
+    var mid12 = (boxes[1].x + boxes[1].w + boxes[2].x) / 2;
+    var splits = [0, vx(mid01), vx(mid12), window.innerWidth];
+    for (var i = 0; i < doorButtons.length; i++) {
+      var left = splits[i];
+      var right = splits[i + 1];
+      var btn = doorButtons[i];
+      btn.style.left = left + 'px';
+      btn.style.top = '0px';
+      btn.style.width = Math.max(44, right - left) + 'px';
+      btn.style.height = window.innerHeight + 'px';
+      var L = sc.letters[i];
+      btn.dataset.letter = L;
+      btn.setAttribute('aria-label', L + ' 門');
+    }
+  }
+  function chooseDoor(letter, via) {
+    if (!state.accepting || state.doorOpen || state.reunion || advancing) {
+      log({ t: 'door-ignored', letter: letter, via: via || 'button', accepting: state.accepting });
+      return;
+    }
+    if (letter !== state.correct) {
+      log({ t: 'wrong-noop', letter: letter, correct: state.correct, via: via || 'button' });
+      return;
+    }
+    state.accepting = false; T.accepting = false;
+    onCorrectDoor(letter);
+  }
+  doorButtons.forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      chooseDoor(btn.dataset.letter, 'button');
+    });
+  });
+  window.addEventListener('resize', layoutDoorButtons);
+  window.addEventListener('orientationchange', function () { setTimeout(layoutDoorButtons, 250); });
+
   var advancing = false;
   async function onCorrectDoor(letter) {
     if (advancing) return;
@@ -528,6 +598,7 @@
   async function playReunion(g) {
     T.phase = 'reunion';
     state.reunion = true; state.doorOpen = false; state.accepting = false; T.accepting = false;
+    layoutDoorButtons();
     stopBgm(); // no BGM under Mum's voice
     state.kidX = 200; state.kidY = 500;
     caption(MUM_LINE, 'You found Mummy!'); announce(MUM_LINE);
@@ -547,6 +618,8 @@
     var cue = cueText(state.correct, sc.cueStyle);
     caption(sc.zh + '：' + cue, sc.en + ': ' + cue);
     announce(sc.zh + '。旁白：' + cue);
+    layoutDoorButtons();
+    try { if (doorButtons[0]) doorButtons[0].focus({ preventScroll: true }); } catch (e) {}
     log({ t: 'scene', id: sc.id, correct: state.correct, cue: cue });
     paint(); await sleep(300); check(g);
     await playClip(state.correct); check(g);

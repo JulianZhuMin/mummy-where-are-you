@@ -1,6 +1,6 @@
 // Offline support for Mummy Where Are You 搵媽媽. Bump CACHE (and APP_VERSION in index.html) on every release.
 // Pages: network first (revalidated), cache fallback. Icons/audio: cache first within a version.
-var CACHE = 'mummy-where-are-you-v3.2';
+var CACHE = 'mummy-where-are-you-v3.3';
 var FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './audio/bgm-soft-park.mp3', './audio/cue-A.mp3', './audio/cue-B.mp3', './audio/cue-C.mp3', './audio/cue-D.mp3', './audio/cue-E.mp3', './audio/cue-F.mp3',
   './audio/cue-G.mp3', './audio/cue-H.mp3', './audio/cue-I.mp3', './audio/mum-reunion.mp3'];
