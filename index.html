@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白慢啲長啲清楚啲只讀正確門嘅英文字母一次（例如「A」），唔講「門」、唔連續讀兩次；五秒冇推對門會再讀一次。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="3.6">
+<meta name="app-version" content="3.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -77,8 +77,8 @@
   <h1 class="app-name">搵媽媽<span class="en" lang="en">Mummy Where Are You</span></h1>
   <!-- Play BEFORE the cover blurb so VoiceOver finds 開始 first -->
   <button type="button" class="big-btn" id="playBtn" aria-label="開始 Play">開始<span class="en-line" lang="en">Play</span></button>
-  <p class="sub">三歲半小朋友聽廣東話旁白，推啱有英文字母嘅門，穿過花園、水池同遊戲室，最後同媽媽見面。拱錯門完全冇事，淨係旁白提示嗰道門先會開。
-    <span class="en-line" lang="en">A short Cantonese letter-door adventure for toddlers. Listen to the narrator, push the matching letter door through a garden, a pond, and a Halloween playroom, then find Mummy. Wrong doors do nothing.</span>
+  <p class="sub">三歲半小朋友聽廣東話旁白，推啱有英文字母嘅門，穿過七個場景，最後同媽媽見面。拱錯門完全冇事，淨係旁白提示嗰道門先會開。
+    <span class="en-line" lang="en">A short Cantonese letter-door adventure for toddlers. Listen to the narrator, push the matching letter door through seven scenes, then find Mummy. Wrong doors do nothing.</span>
   </p>
   <p class="sr-only">媽媽會講：BB 你好叻呀，終於搵到你啦。旁白只慢慢讀正確門嘅英文字母，例如 A；五秒冇推對門會再讀一次。</p>
 </section>
@@ -88,10 +88,11 @@
     <canvas id="cv" width="1280" height="720" aria-hidden="true"></canvas>
   </div>
   <!-- v3.3: real buttons so VoiceOver and touch can choose a letter door. Transparent; the doors are drawn on the canvas. -->
-  <div id="doorLayer" role="group" aria-label="三道字母門" hidden>
+  <div id="doorLayer" role="group" aria-label="字母門" hidden>
     <button type="button" class="door-btn" data-i="0"></button>
     <button type="button" class="door-btn" data-i="1"></button>
     <button type="button" class="door-btn" data-i="2"></button>
+    <button type="button" class="door-btn" data-i="3"></button>
   </div>
 </section>
 <div id="rotate" aria-hidden="true">
@@ -101,7 +102,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.6';
+  var APP_VERSION = '3.7';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -109,9 +110,13 @@
   var MUM_LINE = "BB 你好叻呀，終於搵到你啦";
 
   var SCENES = [
-    { id: 'garden', zh: '室內花園', en: 'Indoor Garden', letters: ['A','B','C'], cueStyle: 'letter', theme: 'garden' },
-    { id: 'pond', zh: '水池', en: 'Pond', letters: ['D','E','F'], cueStyle: 'letter', theme: 'pond' },
-    { id: 'halloween', zh: '萬聖節遊戲室', en: 'Halloween Playroom', letters: ['G','H','I'], cueStyle: 'letter', theme: 'halloween' }
+    { id: 'garden', zh: '室內花園', en: 'Indoor Garden', letters: ['A','B','C','D'], cueStyle: 'letter', theme: 'garden' },
+    { id: 'picnic', zh: '野餐草地', en: 'Picnic Meadow', letters: ['E','F','G','H'], cueStyle: 'letter', theme: 'picnic' },
+    { id: 'classroom', zh: '課室', en: 'Classroom', letters: ['I','J','K','L'], cueStyle: 'letter', theme: 'classroom' },
+    { id: 'butterfly', zh: '蝴蝶花園', en: 'Butterfly Garden', letters: ['M','N','O','P'], cueStyle: 'letter', theme: 'butterfly' },
+    { id: 'sandwater', zh: '沙池玩水', en: 'Sand and Water Play', letters: ['Q','R','S','T'], cueStyle: 'letter', theme: 'sandwater' },
+    { id: 'gym', zh: '健身教室', en: 'Fitness Room', letters: ['U','V','W'], cueStyle: 'letter', theme: 'gym' },
+    { id: 'christmas', zh: '聖誕派對房', en: 'Christmas Party Room', letters: ['X','Y','Z'], cueStyle: 'letter', theme: 'christmas' }
   ];
   var T = window.__mway = { log: [], scene: 'start', version: APP_VERSION, phase: 'cover', accepting: false, correct: null };
   function log(o) { try { T.log.push(Object.assign({ at: Date.now() }, o)); if (T.log.length > 400) T.log.shift(); } catch (e) {} }
@@ -129,7 +134,7 @@
   }
 
   var clipData = {}, clipBuf = {}, clipState = {}, clipSrc = null;
-  var CLIP_NAMES = ['A','B','C','D','E','F','G','H','I','mum'];
+  var CLIP_NAMES = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','mum'];
   function clipUrl(name) {
     if (name === 'mum') return './audio/mum-reunion.mp3?v=' + encodeURIComponent(APP_VERSION);
     return './audio/cue-' + name + '.mp3?v=' + encodeURIComponent(APP_VERSION);
@@ -317,11 +322,17 @@
     });
   })();
   var state = { sceneIdx: 0, correct: 'A', doorOpen: false, anim: null, kidX: 180, kidY: 520, accepting: false, reunion: false };
-  function cueText(letter, style) { return letter; /* v3.6: letter only, slower longer clearer clip; no 門, no double */ }
+  function cueText(letter, style) { return String(letter || '').toUpperCase(); /* v3.7: letter only, slower longer clearer clip; no 門, no double */ }
   function doorHitboxes() {
-    var wallY = 210, doorW = 150, doorH = 260, gap = 40;
-    var total = doorW * 3 + gap * 2, x0 = (1280 - total) / 2;
-    return [0,1,2].map(function (i) { return { x: x0 + i * (doorW + gap), y: wallY, w: doorW, h: doorH }; });
+    var sc = SCENES[Math.min(state.sceneIdx || 0, SCENES.length - 1)];
+    var n = (sc && sc.letters && sc.letters.length) ? sc.letters.length : 3;
+    var wallY = 210, doorH = 260;
+    var doorW = n >= 4 ? 128 : 150;
+    var gap = n >= 4 ? 26 : 40;
+    var total = doorW * n + gap * (n - 1), x0 = (1280 - total) / 2;
+    var out = [];
+    for (var i = 0; i < n; i++) out.push({ x: x0 + i * (doorW + gap), y: wallY, w: doorW, h: doorH });
+    return out;
   }
   // v3.4: each new play session picks a correct door from that scene's letters,
   // and does not repeat the correct letter used for that scene in the previous session.
@@ -348,9 +359,10 @@
   }
   function pickCorrect(letters, sceneIdx) {
     var prev = loadPrevCorrect();
-    var avoid = prev[sceneIdx];
-    var pool = letters.filter(function (L) { return L !== avoid; });
-    if (!pool.length) pool = letters.slice();
+    var upper = letters.map(function (L) { return String(L).toUpperCase(); });
+    var avoid = prev[sceneIdx] ? String(prev[sceneIdx]).toUpperCase() : null;
+    var pool = upper.filter(function (L) { return L !== avoid; });
+    if (!pool.length) pool = upper.slice();
     var choice = pool[randomIndex(pool.length)];
     prev[sceneIdx] = choice;
     savePrevCorrect(prev);
@@ -388,12 +400,14 @@
   function drawDoor(box, letter, openAmt) {
     openAmt = openAmt || 0;
     var x = box.x, y = box.y, w = box.w, h = box.h;
+    var L = String(letter || '').toUpperCase();
     c2.fillStyle = '#5d4037'; roundRect(x - 8, y - 8, w + 16, h + 16, 10); c2.fill();
     c2.save(); c2.translate(x, y); c2.scale(Math.max(0.08, Math.cos(openAmt * 1.15)), 1);
     c2.fillStyle = '#a1887f'; roundRect(0, 0, w, h, 8); c2.fill();
-    c2.fillStyle = '#ffe082'; roundRect(18, 28, w - 36, 70, 8); c2.fill();
-    c2.fillStyle = '#3e2723'; c2.font = 'bold 64px -apple-system, BlinkMacSystemFont, sans-serif';
-    c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(letter, w / 2, 62);
+    c2.fillStyle = '#ffe082'; roundRect(14, 28, w - 28, 70, 8); c2.fill();
+    c2.fillStyle = '#3e2723';
+    c2.font = 'bold ' + (w < 140 ? 52 : 64) + 'px -apple-system, BlinkMacSystemFont, sans-serif';
+    c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(L, w / 2, 62);
     c2.fillStyle = '#ffd54f'; c2.beginPath(); c2.arc(w - 22, h * 0.55, 10, 0, Math.PI*2); c2.fill();
     c2.restore();
   }
@@ -488,6 +502,149 @@
     c2.strokeStyle = '#b39ddb'; c2.lineWidth = 2;
     c2.beginPath(); c2.moveTo(40,160); c2.lineTo(120,220); c2.lineTo(40,280); c2.moveTo(120,220); c2.lineTo(180,220); c2.stroke();
   }
+
+  function drawPicnicBg() {
+    var g = c2.createLinearGradient(0,0,0,720);
+    g.addColorStop(0, '#81d4fa'); g.addColorStop(0.4, '#fff9c4'); g.addColorStop(1, '#aed581');
+    c2.fillStyle = g; c2.fillRect(0,0,1280,720);
+    c2.fillStyle = '#c8e6c9'; c2.fillRect(0, 150, 1280, 340);
+    c2.fillStyle = '#81c784'; c2.fillRect(0, 150, 1280, 22);
+    // picnic blanket
+    c2.fillStyle = '#ef5350';
+    for (var r = 0; r < 6; r++) for (var c = 0; c < 8; c++) {
+      if ((r + c) % 2 === 0) c2.fillRect(420 + c * 54, 520 + r * 28, 54, 28);
+    }
+    c2.fillStyle = '#ffffff';
+    for (var r2 = 0; r2 < 6; r2++) for (var c2i = 0; c2i < 8; c2i++) {
+      if ((r2 + c2i) % 2) c2.fillRect(420 + c2i * 54, 520 + r2 * 28, 54, 28);
+    }
+    // basket and food
+    c2.fillStyle = '#8d6e63'; roundRect(180, 560, 90, 70, 12); c2.fill();
+    c2.fillStyle = '#a1887f'; roundRect(170, 545, 110, 24, 10); c2.fill();
+    c2.fillStyle = '#ffca28'; c2.beginPath(); c2.arc(980, 600, 28, 0, Math.PI*2); c2.fill();
+    c2.fillStyle = '#ef5350'; c2.beginPath(); c2.arc(1040, 620, 18, 0, Math.PI*2); c2.fill();
+    c2.fillStyle = '#66bb6a';
+    [[80,500],[1200,480],[1100,560]].forEach(function (p) {
+      c2.beginPath(); c2.arc(p[0], p[1], 50, 0, Math.PI*2); c2.fill();
+    });
+  }
+  function drawClassroomBg() {
+    var g = c2.createLinearGradient(0,0,0,720);
+    g.addColorStop(0, '#e3f2fd'); g.addColorStop(1, '#fff8e1');
+    c2.fillStyle = g; c2.fillRect(0,0,1280,720);
+    // blackboard
+    c2.fillStyle = '#2e7d32'; roundRect(80, 40, 420, 120, 12); c2.fill();
+    c2.fillStyle = '#1b5e20'; roundRect(95, 55, 390, 90, 8); c2.fill();
+    c2.fillStyle = '#fffde7'; c2.font = 'bold 36px -apple-system, sans-serif';
+    c2.textAlign = 'center'; c2.fillText('ABC', 290, 110);
+    // wall behind doors
+    c2.fillStyle = '#ffe0b2'; c2.fillRect(0, 150, 1280, 340);
+    c2.fillStyle = '#ffcc80'; c2.fillRect(0, 150, 1280, 22);
+    // desks
+    [[160,560],[400,580],[720,560],[980,580]].forEach(function (p) {
+      c2.fillStyle = '#8d6e63'; roundRect(p[0], p[1], 120, 18, 6); c2.fill();
+      c2.fillStyle = '#6d4c41'; c2.fillRect(p[0]+12, p[1]+18, 12, 40); c2.fillRect(p[0]+96, p[1]+18, 12, 40);
+    });
+    // school bags
+    [[60,600],[1180,600]].forEach(function (p, i) {
+      c2.fillStyle = i ? '#42a5f5' : '#ef5350';
+      roundRect(p[0]-30, p[1]-40, 60, 70, 12); c2.fill();
+      c2.fillStyle = '#ffd54f'; roundRect(p[0]-18, p[1]-10, 36, 20, 6); c2.fill();
+    });
+  }
+  function drawButterflyBg() {
+    var g = c2.createLinearGradient(0,0,0,720);
+    g.addColorStop(0, '#b3e5fc'); g.addColorStop(0.45, '#fce4ec'); g.addColorStop(1, '#c8e6c9');
+    c2.fillStyle = g; c2.fillRect(0,0,1280,720);
+    c2.fillStyle = '#e8f5e9'; c2.fillRect(0, 150, 1280, 340);
+    c2.fillStyle = '#a5d6a7'; c2.fillRect(0, 150, 1280, 22);
+    // flowers
+    [[100,560],[240,620],[900,560],[1100,620],[640,600]].forEach(function (p, i) {
+      var cols = ['#ef5350','#ab47bc','#ffca28','#42a5f5','#ec407a'];
+      c2.fillStyle = cols[i];
+      for (var k = 0; k < 6; k++) {
+        var a = k * Math.PI / 3;
+        c2.beginPath(); c2.ellipse(p[0]+Math.cos(a)*16, p[1]+Math.sin(a)*12, 14, 8, a, 0, Math.PI*2); c2.fill();
+      }
+      c2.fillStyle = '#fff176'; c2.beginPath(); c2.arc(p[0], p[1], 8, 0, Math.PI*2); c2.fill();
+    });
+    // butterflies
+    function butterfly(x, y, col) {
+      c2.fillStyle = col;
+      c2.beginPath(); c2.ellipse(x-16, y, 18, 12, -0.4, 0, Math.PI*2); c2.fill();
+      c2.beginPath(); c2.ellipse(x+16, y, 18, 12, 0.4, 0, Math.PI*2); c2.fill();
+      c2.fillStyle = '#5d4037'; c2.fillRect(x-2, y-14, 4, 28);
+    }
+    butterfly(180, 200, '#ce93d8');
+    butterfly(980, 180, '#ff8a65');
+    butterfly(700, 120, '#81d4fa');
+    butterfly(420, 160, '#fff59d');
+  }
+  function drawSandWaterBg() {
+    var g = c2.createLinearGradient(0,0,0,720);
+    g.addColorStop(0, '#81d4fa'); g.addColorStop(0.35, '#e1f5fe'); g.addColorStop(1, '#ffe082');
+    c2.fillStyle = g; c2.fillRect(0,0,1280,720);
+    c2.fillStyle = '#b3e5fc'; c2.fillRect(0, 150, 1280, 340);
+    c2.fillStyle = '#4fc3f7'; c2.fillRect(0, 150, 1280, 22);
+    // sand pit
+    c2.fillStyle = '#ffcc80';
+    c2.beginPath(); c2.ellipse(640, 620, 420, 90, 0, 0, Math.PI*2); c2.fill();
+    c2.fillStyle = '#ffe0b2';
+    c2.beginPath(); c2.ellipse(640, 610, 360, 70, 0, 0, Math.PI*2); c2.fill();
+    // water tub
+    c2.fillStyle = '#0288d1'; roundRect(160, 540, 160, 70, 16); c2.fill();
+    c2.fillStyle = '#4fc3f7'; roundRect(170, 550, 140, 40, 10); c2.fill();
+    // toys
+    c2.fillStyle = '#ef5350'; c2.beginPath(); c2.moveTo(980, 560); c2.lineTo(1020, 620); c2.lineTo(940, 620); c2.fill();
+    c2.fillStyle = '#42a5f5'; c2.beginPath(); c2.arc(1100, 600, 22, 0, Math.PI*2); c2.fill();
+    c2.fillStyle = '#ffca28'; roundRect(860, 580, 50, 30, 8); c2.fill();
+  }
+  function drawGymBg() {
+    var g = c2.createLinearGradient(0,0,0,720);
+    g.addColorStop(0, '#e8eaf6'); g.addColorStop(1, '#c5cae9');
+    c2.fillStyle = g; c2.fillRect(0,0,1280,720);
+    c2.fillStyle = '#9fa8da'; c2.fillRect(0, 150, 1280, 340);
+    c2.fillStyle = '#7986cb'; c2.fillRect(0, 150, 1280, 22);
+    // running track
+    c2.fillStyle = '#ef5350'; c2.fillRect(0, 500, 1280, 160);
+    c2.strokeStyle = '#ffffff'; c2.lineWidth = 6; c2.setLineDash([28, 22]);
+    c2.beginPath(); c2.moveTo(0, 560); c2.lineTo(1280, 560); c2.stroke();
+    c2.beginPath(); c2.moveTo(0, 610); c2.lineTo(1280, 610); c2.stroke();
+    c2.setLineDash([]);
+    // balls
+    [[160,640,'#ffca28'],[320,650,'#42a5f5'],[1000,640,'#66bb6a'],[1160,650,'#ef5350']].forEach(function (b) {
+      c2.fillStyle = b[2]; c2.beginPath(); c2.arc(b[0], b[1], 28, 0, Math.PI*2); c2.fill();
+      c2.strokeStyle = '#ffffff'; c2.lineWidth = 3; c2.beginPath(); c2.arc(b[0], b[1], 28, 0, Math.PI*2); c2.stroke();
+    });
+  }
+  function drawChristmasBg() {
+    var g = c2.createLinearGradient(0,0,0,720);
+    g.addColorStop(0, '#0d47a1'); g.addColorStop(0.45, '#1565c0'); g.addColorStop(1, '#1b5e20');
+    c2.fillStyle = g; c2.fillRect(0,0,1280,720);
+    c2.fillStyle = '#c62828'; c2.fillRect(0, 150, 1280, 340);
+    c2.fillStyle = '#ef5350'; c2.fillRect(0, 150, 1280, 22);
+    // tree
+    c2.fillStyle = '#2e7d32';
+    [[640,200,90],[640,260,120],[640,330,150]].forEach(function (t) {
+      c2.beginPath(); c2.moveTo(t[0], t[1]-40); c2.lineTo(t[0]-t[2], t[1]+50); c2.lineTo(t[0]+t[2], t[1]+50); c2.fill();
+    });
+    c2.fillStyle = '#5d4037'; c2.fillRect(620, 380, 40, 40);
+    c2.fillStyle = '#ffd54f';
+    [[580,250],[700,280],[620,310],[660,220],[600,340]].forEach(function (p) {
+      c2.beginPath(); c2.arc(p[0], p[1], 10, 0, Math.PI*2); c2.fill();
+    });
+    // gifts
+    [[180,580,'#f44336'],[280,600,'#ffeb3b'],[1000,580,'#42a5f5'],[1120,600,'#ab47bc']].forEach(function (gft) {
+      c2.fillStyle = gft[2]; roundRect(gft[0], gft[1], 70, 55, 8); c2.fill();
+      c2.fillStyle = '#ffffff'; c2.fillRect(gft[0]+30, gft[1], 10, 55); c2.fillRect(gft[0], gft[1]+22, 70, 10);
+    });
+    // snow dots
+    c2.fillStyle = 'rgba(255,255,255,.85)';
+    [[100,80],[220,120],[400,60],[900,90],[1100,70],[1200,140],[500,100]].forEach(function (p) {
+      c2.beginPath(); c2.arc(p[0], p[1], 4, 0, Math.PI*2); c2.fill();
+    });
+  }
+
   function drawReunionBg() {
     var g = c2.createLinearGradient(0,0,0,720);
     g.addColorStop(0, '#81d4fa'); g.addColorStop(0.55, '#fff9c4'); g.addColorStop(1, '#aed581');
@@ -509,6 +666,12 @@
       return;
     }
     if (sc.theme === 'garden') drawGardenBg();
+    else if (sc.theme === 'picnic') drawPicnicBg();
+    else if (sc.theme === 'classroom') drawClassroomBg();
+    else if (sc.theme === 'butterfly') drawButterflyBg();
+    else if (sc.theme === 'sandwater') drawSandWaterBg();
+    else if (sc.theme === 'gym') drawGymBg();
+    else if (sc.theme === 'christmas') drawChristmasBg();
     else if (sc.theme === 'pond') drawPondBg();
     else drawHalloweenBg();
     var boxes = doorHitboxes();
@@ -573,19 +736,31 @@
     var cr = cv.getBoundingClientRect();
     var boxes = doorHitboxes();
     var sc = SCENES[Math.min(state.sceneIdx, SCENES.length - 1)];
+    var n = sc.letters.length;
     function vx(canvasX) { return cr.left + (canvasX / 1280) * cr.width; }
-    var mid01 = (boxes[0].x + boxes[0].w + boxes[1].x) / 2;
-    var mid12 = (boxes[1].x + boxes[1].w + boxes[2].x) / 2;
-    var splits = [0, vx(mid01), vx(mid12), window.innerWidth];
+    var splits = [0];
+    for (var si = 0; si < n - 1; si++) {
+      splits.push(vx((boxes[si].x + boxes[si].w + boxes[si + 1].x) / 2));
+    }
+    splits.push(window.innerWidth);
     for (var i = 0; i < doorButtons.length; i++) {
+      var btn = doorButtons[i];
+      if (i >= n) {
+        btn.style.display = 'none';
+        btn.disabled = true;
+        btn.removeAttribute('aria-label');
+        btn.dataset.letter = '';
+        continue;
+      }
+      btn.style.display = '';
+      btn.disabled = false;
       var left = splits[i];
       var right = splits[i + 1];
-      var btn = doorButtons[i];
       btn.style.left = left + 'px';
       btn.style.top = '0px';
       btn.style.width = Math.max(44, right - left) + 'px';
       btn.style.height = window.innerHeight + 'px';
-      var L = sc.letters[i];
+      var L = String(sc.letters[i]).toUpperCase();
       btn.dataset.letter = L;
       btn.setAttribute('aria-label', L + ' 門');
     }
@@ -658,7 +833,7 @@
     state.accepting = true; T.accepting = true;
     (async function repeatCue() {
       while (gen === g && state.accepting && !state.doorOpen) {
-        await sleep(5000); /* v3.6: replay after 5s with no correct push */
+        await sleep(5000); /* v3.7: replay after 5s with no correct push */
         if (!(gen === g && state.accepting && !state.doorOpen)) break;
         await playClip(state.correct);
       }
