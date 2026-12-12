@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mummy Where Are You 搵媽媽</title>
-<meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白慢啲長啲清楚啲只讀正確門嘅英文字母一次（例如「A」），唔講「門」、唔連續讀兩次；五秒冇推對門會再讀一次。English title: Mummy Where Are You.">
+<meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白慢啲長啲清楚啲只讀正確門嘅英文字母一次（例如「A」），唔講「門」、唔連續讀兩次；五秒冇推對門會再讀一次。推錯門時門唔開，旁白先讀出嗰道錯門嘅字母一次，跟住講「唔啱」，五秒之後再讀正確門嘅字母。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="3.7">
+<meta name="app-version" content="3.8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -77,10 +77,10 @@
   <h1 class="app-name">搵媽媽<span class="en" lang="en">Mummy Where Are You</span></h1>
   <!-- Play BEFORE the cover blurb so VoiceOver finds 開始 first -->
   <button type="button" class="big-btn" id="playBtn" aria-label="開始 Play">開始<span class="en-line" lang="en">Play</span></button>
-  <p class="sub">三歲半小朋友聽廣東話旁白，推啱有英文字母嘅門，穿過七個場景，最後同媽媽見面。拱錯門完全冇事，淨係旁白提示嗰道門先會開。
-    <span class="en-line" lang="en">A short Cantonese letter-door adventure for toddlers. Listen to the narrator, push the matching letter door through seven scenes, then find Mummy. Wrong doors do nothing.</span>
+  <p class="sub">三歲半小朋友聽廣東話旁白，推啱有英文字母嘅門，穿過七個場景，最後同媽媽見面。拱錯門都冇事，門唔會開，旁白會先讀出嗰道錯門上面嘅字母一次，跟住講「唔啱」，五秒之後再讀正確門嘅字母；淨係旁白提示嗰道門先會開。
+    <span class="en-line" lang="en">A short Cantonese letter-door adventure for toddlers. Listen to the narrator, push the matching letter door through seven scenes, then find Mummy. A wrong door stays closed: the narrator says the letter on that wrong door once, then 「唔啱」, and five seconds later says the correct door’s letter.</span>
   </p>
-  <p class="sr-only">媽媽會講：BB 你好叻呀，終於搵到你啦。旁白只慢慢讀正確門嘅英文字母，例如 A；五秒冇推對門會再讀一次。</p>
+  <p class="sr-only">媽媽會講：BB 你好叻呀，終於搵到你啦。旁白只慢慢讀正確門嘅英文字母，例如 A；五秒冇推對門會再讀一次。推錯門時，旁白會先讀出嗰道錯門嘅字母一次，跟住講「唔啱」，五秒之後再讀正確門嘅字母。</p>
 </section>
 <section id="game" class="screen" hidden aria-label="遊戲">
   <div id="hud"><div id="caption" aria-hidden="true"></div></div>
@@ -102,7 +102,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.7';
+  var APP_VERSION = '3.8';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -134,9 +134,10 @@
   }
 
   var clipData = {}, clipBuf = {}, clipState = {}, clipSrc = null;
-  var CLIP_NAMES = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','mum'];
+  var CLIP_NAMES = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','mum','mgoi'];
   function clipUrl(name) {
     if (name === 'mum') return './audio/mum-reunion.mp3?v=' + encodeURIComponent(APP_VERSION);
+    if (name === 'mgoi') return './audio/cue-mgoi.mp3?v=' + encodeURIComponent(APP_VERSION);
     return './audio/cue-' + name + '.mp3?v=' + encodeURIComponent(APP_VERSION);
   }
   function decodeClip(name) {
@@ -715,7 +716,7 @@
     if (!state.accepting || state.doorOpen || state.reunion) return;
     var letter = hitDoorAt(pointerToCanvas(e).x, pointerToCanvas(e).y);
     if (!letter) return;
-    if (letter !== state.correct) { log({ t: 'wrong-noop', letter: letter, correct: state.correct }); return; }
+    if (letter !== state.correct) { e.preventDefault(); onWrongDoor(letter, 'canvas'); return; }
     e.preventDefault(); state.accepting = false; T.accepting = false; onCorrectDoor(letter);
   }
   cv.addEventListener('pointerdown', onCanvasPointer);
@@ -771,7 +772,7 @@
       return;
     }
     if (letter !== state.correct) {
-      log({ t: 'wrong-noop', letter: letter, correct: state.correct, via: via || 'button' });
+      onWrongDoor(letter, via || 'button');
       return;
     }
     state.accepting = false; T.accepting = false;
@@ -786,10 +787,57 @@
   window.addEventListener('resize', layoutDoorButtons);
   window.addEventListener('orientationchange', function () { setTimeout(layoutDoorButtons, 250); });
 
+
+  // v3.8 (updated): pressing a wrong door keeps it closed. Sequence:
+  //   1) narrator immediately reads the letter on THAT wrong door once (pre-recorded cue-<letter>.mp3);
+  //   2) then immediately says 「唔啱」 (pre-recorded cue-mgoi.mp3, gTTS yue slow, same processing as the letter cues);
+  //   3) five seconds later the narrator reads the CORRECT door's letter once.
+  // Another wrong press restarts the sequence for the newly pressed door and cancels any pending reminder.
+  // No wrong press: unchanged v3.7 behaviour (scene-start correct letter, then the same letter again every 5s idle).
+  var wrongSeq = 0, wrongSeqBusy = false, remindSeq = 0;
+  function cancelCorrectReminder() { remindSeq += 1; }
+  function scheduleCorrectReminder(g, delayMs) {
+    var id = ++remindSeq;
+    setTimeout(async function () {
+      if (id !== remindSeq || wrongSeqBusy) return;
+      if (!(gen === g && state.accepting && !state.doorOpen && !advancing && !state.reunion)) return;
+      await playClip(state.correct);
+      if (id !== remindSeq) return;
+      if (!(gen === g && state.accepting && !state.doorOpen && !advancing && !state.reunion)) return;
+      scheduleCorrectReminder(g, 5000);
+    }, delayMs / SPEED);
+  }
+  function onWrongDoor(letter, via) {
+    letter = String(letter || '').toUpperCase();
+    if (!letter) return;
+    log({ t: 'wrong-door', letter: letter, correct: state.correct, via: via });
+    runWrongSequence(letter);
+  }
+  async function runWrongSequence(letter) {
+    var my = ++wrongSeq;
+    wrongSeqBusy = true;
+    cancelCorrectReminder();
+    stopClip(); // start immediately, even if an idle correct-letter cue is playing
+    var g = gen, sceneIdx = state.sceneIdx;
+    function ok() { return my === wrongSeq && g === gen && sceneIdx === state.sceneIdx && state.accepting && !state.doorOpen && !state.reunion && !advancing; }
+    try {
+      caption(letter, letter);
+      await playClip(letter);
+      if (!ok()) return;
+      caption('唔啱', 'Not quite');
+      await playClip('mgoi');
+      if (!ok()) return;
+      wrongSeqBusy = false;
+      scheduleCorrectReminder(g, 5000); /* five seconds after 「唔啱」 ends: read the correct letter */
+    } catch (e) { log({ t: 'wrong-err', m: String(e && e.message || e) }); }
+    finally { if (my === wrongSeq) wrongSeqBusy = false; }
+  }
   var advancing = false;
   async function onCorrectDoor(letter) {
     if (advancing) return;
     advancing = true;
+    wrongSeq += 1; wrongSeqBusy = false; cancelCorrectReminder();
+    stopClip(); // v3.8: a wrong-door letter or 「唔啱」 still being read ends here so the happy transition jingle is clear
     var g = gen;
     log({ t: 'correct', letter: letter, scene: state.sceneIdx });
     state.doorOpen = true;
@@ -817,6 +865,7 @@
   }
   async function beginScene(g) {
     advancing = false;
+    wrongSeq += 1; wrongSeqBusy = false; cancelCorrectReminder();
     var sc = SCENES[state.sceneIdx];
     state.reunion = false; state.doorOpen = false; state.anim = null;
     state.correct = pickCorrect(sc.letters, state.sceneIdx);
@@ -831,13 +880,7 @@
     paint(); await sleep(300); check(g);
     await playClip(state.correct); check(g);
     state.accepting = true; T.accepting = true;
-    (async function repeatCue() {
-      while (gen === g && state.accepting && !state.doorOpen) {
-        await sleep(5000); /* v3.7: replay after 5s with no correct push */
-        if (!(gen === g && state.accepting && !state.doorOpen)) break;
-        await playClip(state.correct);
-      }
-    })();
+    scheduleCorrectReminder(g, 5000); /* v3.7 idle: replay the correct letter after 5s with no correct push, then every 5s */
   }
   async function startGame() {
     gen += 1; var g = gen; unlockAudioAll(); startBgm(); showGame();
