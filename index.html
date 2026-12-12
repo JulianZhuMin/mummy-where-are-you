@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白提示例如「A A」「F 門」「H 門」。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="3.3">
+<meta name="app-version" content="3.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -101,7 +101,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.3';
+  var APP_VERSION = '3.4';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -323,7 +323,39 @@
     var total = doorW * 3 + gap * 2, x0 = (1280 - total) / 2;
     return [0,1,2].map(function (i) { return { x: x0 + i * (doorW + gap), y: wallY, w: doorW, h: doorH }; });
   }
-  function pickCorrect(letters) { return letters[Math.floor(Math.random() * letters.length)]; }
+  // v3.4: each new play session picks a correct door from that scene's letters,
+  // and does not repeat the correct letter used for that scene in the previous session.
+  var PREV_CORRECT_KEY = 'mummy-where-are-you-prev-correct';
+  function loadPrevCorrect() {
+    try {
+      var raw = localStorage.getItem(PREV_CORRECT_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function savePrevCorrect(arr) {
+    try { localStorage.setItem(PREV_CORRECT_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+  function randomIndex(n) {
+    if (n <= 1) return 0;
+    try {
+      var buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      return buf[0] % n;
+    } catch (e) {
+      return Math.floor(Math.random() * n);
+    }
+  }
+  function pickCorrect(letters, sceneIdx) {
+    var prev = loadPrevCorrect();
+    var avoid = prev[sceneIdx];
+    var pool = letters.filter(function (L) { return L !== avoid; });
+    if (!pool.length) pool = letters.slice();
+    var choice = pool[randomIndex(pool.length)];
+    prev[sceneIdx] = choice;
+    savePrevCorrect(prev);
+    return choice;
+  }
   function roundRect(x,y,w,h,r) {
     var rr = Math.min(r, w/2, h/2);
     c2.beginPath(); c2.moveTo(x+rr,y); c2.arcTo(x+w,y,x+w,y+h,rr); c2.arcTo(x+w,y+h,x,y+h,rr);
@@ -612,7 +644,7 @@
     advancing = false;
     var sc = SCENES[state.sceneIdx];
     state.reunion = false; state.doorOpen = false; state.anim = null;
-    state.correct = pickCorrect(sc.letters);
+    state.correct = pickCorrect(sc.letters, state.sceneIdx);
     state.kidX = 180; state.kidY = 520; state.accepting = false; T.accepting = false;
     T.phase = 'scene-' + sc.id; T.correct = state.correct;
     var cue = cueText(state.correct, sc.cueStyle);
