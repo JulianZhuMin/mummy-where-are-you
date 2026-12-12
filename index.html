@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mummy Where Are You 搵媽媽</title>
-<meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白只慢慢讀正確門嘅英文字母一次（例如「A」）；五秒冇推對門會再讀一次。English title: Mummy Where Are You.">
+<meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白慢啲長啲清楚啲只讀正確門嘅英文字母一次（例如「A」），唔講「門」、唔連續讀兩次；五秒冇推對門會再讀一次。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="3.5">
+<meta name="app-version" content="3.6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -101,7 +101,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.5';
+  var APP_VERSION = '3.6';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -317,7 +317,7 @@
     });
   })();
   var state = { sceneIdx: 0, correct: 'A', doorOpen: false, anim: null, kidX: 180, kidY: 520, accepting: false, reunion: false };
-  function cueText(letter, style) { return letter; /* v3.5: letter only, slow pre-recorded clip; no 門, no double */ }
+  function cueText(letter, style) { return letter; /* v3.6: letter only, slower longer clearer clip; no 門, no double */ }
   function doorHitboxes() {
     var wallY = 210, doorW = 150, doorH = 260, gap = 40;
     var total = doorW * 3 + gap * 2, x0 = (1280 - total) / 2;
@@ -658,7 +658,7 @@
     state.accepting = true; T.accepting = true;
     (async function repeatCue() {
       while (gen === g && state.accepting && !state.doorOpen) {
-        await sleep(5000); /* v3.5: replay after 5s with no correct push */
+        await sleep(5000); /* v3.6: replay after 5s with no correct push */
         if (!(gen === g && state.accepting && !state.doorOpen)) break;
         await playClip(state.correct);
       }
