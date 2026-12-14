@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白慢啲長啲清楚啲只讀正確門嘅英文字母一次（例如「A」），唔講「門」、唔連續讀兩次；五秒冇推對門會再讀一次。推錯門時門唔開，旁白先讀出嗰道錯門嘅字母一次，跟住講「唔啱」，五秒之後再讀正確門嘅字母。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="3.10">
+<meta name="app-version" content="3.11">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -107,7 +107,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.10';
+  var APP_VERSION = '3.11';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -826,10 +826,9 @@
     var g = gen, sceneIdx = state.sceneIdx;
     function ok() { return my === wrongSeq && g === gen && sceneIdx === state.sceneIdx && state.accepting && !state.doorOpen && !state.reunion && !advancing; }
     try {
-      caption(letter, letter);
+      caption('唔啱', 'Not quite'); /* v3.11: show 「唔啱」 at once; never show the wrong-door letter */
       await playClip(letter);
       if (!ok()) return;
-      caption('唔啱', 'Not quite');
       await playClip('mgoi');
       if (!ok()) return;
       wrongSeqBusy = false;
@@ -877,7 +876,7 @@
     state.kidX = 180; state.kidY = 520; state.accepting = false; T.accepting = false;
     T.phase = 'scene-' + sc.id; T.correct = state.correct;
     var cue = cueText(state.correct, sc.cueStyle);
-    caption(sc.zh + '：' + cue, sc.en + ': ' + cue);
+    caption(''); /* v3.11: no on-screen caption at scene start, so the correct letter is not shown */
     announce(sc.zh + '。旁白：' + cue);
     layoutDoorButtons();
     try { if (doorButtons[0]) doorButtons[0].focus({ preventScroll: true }); } catch (e) {}
