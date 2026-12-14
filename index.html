@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白慢啲長啲清楚啲只讀正確門嘅英文字母一次（例如「A」），唔講「門」、唔連續讀兩次；五秒冇推對門會再讀一次。推錯門時門唔開，旁白先讀出嗰道錯門嘅字母一次，跟住講「唔啱」，五秒之後再讀正確門嘅字母。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="3.9">
+<meta name="app-version" content="3.10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -67,7 +67,10 @@
     background: transparent; border: 0; border-radius: 22px; cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .door-btn:focus-visible { outline: 5px solid #1565c0; outline-offset: -6px; }
+  /* The first door is focused when a scene starts. Its button is a full-height column,
+     so the blue focus outline became a long frame over the scene. Keep the button for
+     touch and VoiceOver, but do not draw that outline. */
+  .door-btn:focus, .door-btn:focus-visible { outline: none; }
 </style>
 </head>
 <body>
@@ -104,7 +107,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.9';
+  var APP_VERSION = '3.10';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
