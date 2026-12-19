@@ -6,7 +6,7 @@
 <title>Mummy Where Are You 搵媽媽</title>
 <meta name="description" content="搵媽媽 Mummy Where Are You：聽旁白推字母門，最後同媽媽見面。媽媽會講「BB 你好叻呀，終於搵到你啦」。旁白慢啲長啲清楚啲只讀正確門嘅英文字母一次（例如「A」），唔講「門」、唔連續讀兩次；五秒冇推對門會再讀一次。推錯門時門唔開，旁白先讀出嗰道錯門嘅字母一次，跟住講「唔啱」，五秒之後再讀正確門嘅字母。English title: Mummy Where Are You.">
 <meta name="theme-color" content="#FFF8E7">
-<meta name="app-version" content="3.17">
+<meta name="app-version" content="3.18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -107,7 +107,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '3.17';
+  var APP_VERSION = '3.18';
   var SPEED = 1;
   try { if (new URLSearchParams(location.search).get('fast') === '1') SPEED = 4; } catch (e) {}
   document.documentElement.style.setProperty('--spd', String(SPEED));
@@ -815,6 +815,10 @@
   function onWrongDoor(letter, via) {
     letter = String(letter || '').toUpperCase();
     if (!letter) return;
+    if (openingHints) { /* v3.18: during the two opening hints a wrong press is silent: no letter, no 「唔啱」, no caption; the hint sequence continues */
+      log({ t: 'wrong-door-silent', letter: letter, correct: state.correct, via: via });
+      return;
+    }
     log({ t: 'wrong-door', letter: letter, correct: state.correct, via: via });
     runWrongSequence(letter);
   }
@@ -840,6 +844,7 @@
   async function onCorrectDoor(letter) {
     if (advancing) return;
     advancing = true;
+    openingHints = false; hintSeq += 1; /* v3.18: cancel the pending second opening hint */
     wrongSeq += 1; wrongSeqBusy = false; cancelCorrectReminder();
     stopClip(); // v3.8: a wrong-door letter or 「唔啱」 still being read ends here so the happy transition jingle is clear
     var g = gen;
@@ -870,13 +875,16 @@
     await sleep(900); check(g);
     cancelAnimationFrame(raf); raf = 0; showStart();
   }
+  var openingHints = false, hintSeq = 0;
   async function beginScene(g) {
     advancing = false;
+    var myHint = ++hintSeq;
+    openingHints = true; /* v3.18: opening-hint window: first reading, 3s gap, second reading */
     wrongSeq += 1; wrongSeqBusy = false; cancelCorrectReminder();
     var sc = SCENES[state.sceneIdx];
     state.reunion = false; state.doorOpen = false; state.anim = null;
     state.correct = pickCorrect(sc.letters, state.sceneIdx);
-    state.kidX = 180; state.kidY = 520; state.accepting = false; T.accepting = false;
+    state.kidX = 180; state.kidY = 520; state.accepting = true; T.accepting = true; /* v3.18: doors can be pressed from the start of the opening hints */
     T.phase = 'scene-' + sc.id; T.correct = state.correct;
     var cue = cueText(state.correct, sc.cueStyle);
     caption(''); /* v3.11: no on-screen caption at scene start, so the correct letter is not shown */
@@ -885,9 +893,15 @@
     try { if (doorButtons[0]) doorButtons[0].focus({ preventScroll: true }); } catch (e) {}
     log({ t: 'scene', id: sc.id, correct: state.correct, cue: cue });
     paint(); await sleep(300); check(g);
-    await playClip(state.correct); check(g);
-    state.accepting = true; T.accepting = true;
-    scheduleCorrectReminder(g, 5000); /* v3.7 idle: replay the correct letter after 5s with no correct push, then every 5s */
+    await playClip(state.correct); check(g); /* first opening hint */
+    if (myHint !== hintSeq || !openingHints || advancing || state.doorOpen) return;
+    await sleep(3000); check(g); /* v3.18: pause 3 seconds between the two opening hints */
+    if (myHint !== hintSeq || !openingHints || advancing || state.doorOpen) return;
+    log({ t: 'opening-hint-2', letter: state.correct });
+    await playClip(state.correct); check(g); /* second opening hint */
+    if (myHint !== hintSeq || advancing || state.doorOpen) return;
+    openingHints = false;
+    scheduleCorrectReminder(g, 5000); /* v3.7 idle: replay the correct letter once 5s after the second opening hint, then every 5s */
   }
   async function startGame() {
     gen += 1; var g = gen; unlockAudioAll(); startBgm(); showGame();
